@@ -1,0 +1,2538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinCalc Pro - Premium Financial Calculators</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- html2pdf for PDF Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        primary: '#6366f1', // Indigo 500
+                        primaryDark: '#4f46e5', // Indigo 600
+                        secondary: '#10b981', // Emerald 500
+                        accent: '#8b5cf6', // Violet 500
+                    }
+                }
+            }
+        }
+
+        if (localStorage.getItem('color-theme') === 'dark' || (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; border: 2px solid transparent; background-clip: padding-box; }
+        
+        .dark ::-webkit-scrollbar-thumb { background: #475569; border: 2px solid transparent; background-clip: padding-box; }
+        .dark ::-webkit-scrollbar-thumb:hover { background: #64748b; border: 2px solid transparent; background-clip: padding-box; }
+
+        .calc-section { display: none; }
+        .calc-section.active { display: block; animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid #6366f1;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #e2e8f0;
+            border-radius: 4px;
+        }
+        .dark input[type=range]::-webkit-slider-runnable-track {
+            background: #334155;
+        }
+        .dark input[type="date"]::-webkit-calendar-picker-indicator,
+        .dark input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+        }
+
+        /* Scientific Calculator Button Styles */
+        .sci-btn {
+            border-radius: 0.75rem;
+            padding: 0.75rem 0.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.1s ease-in-out;
+            border-bottom: 3px solid rgba(0,0,0,0.25);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .sci-btn:active {
+            transform: translateY(2px);
+            border-bottom-width: 1px;
+            margin-top: 2px;
+        }
+        .sci-display-area { box-shadow: inset 0 4px 6px rgba(0, 0, 0, 0.3); }
+        
+        /* Terminal Cursor Animation */
+        @keyframes typeCursor {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        .terminal-cursor {
+            display: inline-block;
+            width: 8px;
+            height: 16px;
+            background-color: #34d399; /* emerald-400 */
+            vertical-align: middle;
+            margin-left: 4px;
+            animation: typeCursor 0.8s infinite;
+        }
+    </style>
+</head>
+<body class="bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-50/50 via-gray-50 to-white dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 text-slate-800 dark:text-slate-200 font-sans h-screen flex overflow-hidden transition-colors duration-200">
+
+    <!-- Mobile Header -->
+    <div class="md:hidden fixed top-0 w-full bg-slate-900 dark:bg-slate-950 text-white z-50 flex justify-between items-center p-4 shadow-lg transition-colors border-b border-indigo-500/30">
+        <div class="text-xl font-bold flex items-center gap-2">
+            <i class="fa-solid fa-chart-pie text-primary"></i> FinCalc Pro
+        </div>
+        <button id="mobileMenuBtn" class="text-2xl focus:outline-none">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="bg-slate-900 dark:bg-slate-950 text-slate-300 w-72 flex-shrink-0 h-full flex flex-col transition-transform transform -translate-x-full md:translate-x-0 absolute md:relative z-40 border-r border-slate-800 shadow-2xl md:shadow-none">
+        <div class="p-6 hidden md:flex items-center gap-4 border-b border-slate-800 bg-slate-900/50">
+            <div class="bg-gradient-to-br from-primary to-accent p-2.5 rounded-xl shadow-lg shadow-primary/20">
+                <i class="fa-solid fa-chart-pie text-white text-xl"></i>
+            </div>
+            <h1 class="text-2xl font-extrabold text-white tracking-tight">FinCalc <span class="text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">Pro</span></h1>
+        </div>
+        
+        <div class="overflow-y-auto flex-1 py-6 custom-scrollbar">
+            <p class="px-6 text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Investments</p>
+            <nav class="space-y-1.5 px-3">
+                <a href="#" class="nav-btn active flex items-center gap-3 px-4 py-3 rounded-xl bg-primary text-white font-medium shadow-md shadow-primary/20 transition-all" data-target="sip-calc">
+                    <i class="fa-solid fa-seedling w-5 text-center"></i> SIP Calculator
+                </a>
+                <a href="#" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white transition-all font-medium" data-target="ci-calc">
+                    <i class="fa-solid fa-arrow-trend-up w-5 text-center"></i> Compound Interest
+                </a>
+                <a href="#" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white transition-all font-medium" data-target="si-calc">
+                    <i class="fa-solid fa-percent w-5 text-center"></i> Simple Interest
+                </a>
+            </nav>
+
+            <p class="px-6 text-xs font-bold text-slate-500 uppercase tracking-widest mb-3 mt-8">Banking</p>
+            <nav class="space-y-1.5 px-3">
+                <a href="#" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white transition-all font-medium" data-target="fd-calc">
+                    <i class="fa-solid fa-piggy-bank w-5 text-center"></i> FD Calculator
+                </a>
+                <a href="#" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white transition-all font-medium" data-target="savings-calc">
+                    <i class="fa-solid fa-building-columns w-5 text-center"></i> Savings Account
+                </a>
+            </nav>
+
+            <p class="px-6 text-xs font-bold text-slate-500 uppercase tracking-widest mb-3 mt-8">Loans & EMI</p>
+            <nav class="space-y-1.5 px-3">
+                <a href="#" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white transition-all font-medium" data-target="loan-calc">
+                    <i class="fa-solid fa-house-chimney w-5 text-center"></i> EMI Calculator
+                </a>
+                <a href="#" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white transition-all font-medium" data-target="amort-calc">
+                    <i class="fa-solid fa-table-list w-5 text-center"></i> Amortization Schedule
+                </a>
+                <a href="#" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white transition-all font-medium" data-target="gold-calc">
+                    <i class="fa-solid fa-coins w-5 text-center"></i> Gold Loan
+                </a>
+            </nav>
+
+            <p class="px-6 text-xs font-bold text-slate-500 uppercase tracking-widest mb-3 mt-8">Markets</p>
+            <nav class="space-y-1.5 px-3">
+                <a href="#" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white transition-all font-medium" data-target="div-calc">
+                    <i class="fa-solid fa-money-bill-trend-up w-5 text-center"></i> Dividend Return
+                </a>
+                <a href="#" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white transition-all font-medium" data-target="bond-calc">
+                    <i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i> Bond YTM
+                </a>
+            </nav>
+
+            <p class="px-6 text-xs font-bold text-slate-500 uppercase tracking-widest mb-3 mt-8">Time & Dates</p>
+            <nav class="space-y-1.5 px-3">
+                <a href="#" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white transition-all font-medium" data-target="age-calc">
+                    <i class="fa-solid fa-cake-candles w-5 text-center"></i> Age Calculator
+                </a>
+                <a href="#" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white transition-all font-medium" data-target="time-calc">
+                    <i class="fa-solid fa-stopwatch w-5 text-center"></i> Time Difference
+                </a>
+            </nav>
+
+            <p class="px-6 text-xs font-bold text-slate-500 uppercase tracking-widest mb-3 mt-8">Personal Finance</p>
+            <nav class="space-y-1.5 px-3">
+                <a href="#" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white transition-all font-medium" data-target="tracker-calc">
+                    <i class="fa-solid fa-wallet w-5 text-center"></i> Expense Tracker
+                </a>
+            </nav>
+
+            <p class="px-6 text-xs font-bold text-slate-500 uppercase tracking-widest mb-3 mt-8">Math & Science</p>
+            <nav class="space-y-1.5 px-3">
+                <a href="#" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-800/80 hover:text-white transition-all font-medium" data-target="sci-calc">
+                    <i class="fa-solid fa-calculator w-5 text-center"></i> Scientific Calc
+                </a>
+            </nav>
+        </div>
+        
+        <!-- Theme Toggle & Author Footer -->
+        <div class="mt-auto border-t border-slate-800 bg-slate-900/50 flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-800/50">
+                <button id="themeToggleBtn" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-all shadow-sm border border-slate-700 font-medium">
+                    <i class="fa-solid fa-moon dark:hidden text-indigo-400"></i>
+                    <i class="fa-solid fa-sun hidden dark:inline text-amber-400"></i>
+                    <span class="dark:hidden">Dark Mode</span>
+                    <span class="hidden dark:inline">Light Mode</span>
+                </button>
+            </div>
+            
+            <div class="p-4 flex items-center justify-center gap-3">
+                <img src="https://avatars.githubusercontent.com/u/169218157?v=4" alt="Author" class="w-9 h-9 rounded-full shadow-md border border-slate-700 object-cover">
+                <div class="flex flex-col">
+                    <!-- <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Created By</span> -->
+                    <span class="text-[aqua] text-sm font-bold tracking-tight">Dinesh Reddy</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 h-full flex flex-col relative w-full overflow-hidden transition-colors duration-200">
+        <div class="flex-1 overflow-y-auto pt-20 md:pt-4 pb-12 px-4 md:px-8 custom-scrollbar relative z-10">
+            <div class="max-w-6xl mx-auto">
+            
+            <!-- 1. SIP Calculator -->
+            <section id="sip-calc" class="calc-section active">
+                <div class="mb-8">
+                    <h2 class="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">SIP Calculator</h2>
+                    <p class="text-slate-500 dark:text-slate-400 mt-2 text-lg">Project the future value of your monthly investments.</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <div class="lg:col-span-7 bg-white dark:bg-slate-800/80 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700/60 p-6 md:p-8 backdrop-blur-sm transition-colors">
+                        <form id="sipForm" class="space-y-8">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">First Investment Date</label>
+                                <input type="date" id="sipDate" class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all text-slate-900 dark:text-white font-medium shadow-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Monthly Investment (₹)</label>
+                                <div class="relative mb-3">
+                                    <span class="absolute left-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">₹</span>
+                                    <input type="number" id="sipAmount" value="10000" class="w-full pl-9 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Expected Return Rate</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="sipRate" value="12" step="0.1" class="w-full pl-4 pr-10 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">% p.a</span>
+                                    </div>
+                                    <input type="range" id="sipRateRange" min="1" max="30" step="0.1" value="12" class="w-full mt-2">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Time Period</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="sipTime" value="10" class="w-full pl-4 pr-16 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">Years</span>
+                                    </div>
+                                    <input type="range" id="sipTimeRange" min="1" max="40" step="1" value="10" class="w-full mt-2">
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 to-indigo-950 rounded-3xl shadow-xl p-6 md:p-8 flex flex-col relative overflow-hidden text-white border border-indigo-900">
+                        <div class="absolute -top-24 -right-24 w-64 h-64 bg-primary/30 rounded-full blur-3xl"></div>
+                        <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-accent/20 rounded-full blur-3xl"></div>
+                        <h3 class="text-xl font-bold mb-6 pb-4 border-b border-white/10 relative z-10 flex items-center justify-between">
+                            Investment Summary <i class="fa-solid fa-chart-pie text-indigo-400"></i>
+                        </h3>
+                        <div class="space-y-5 mb-8 flex-1 relative z-10">
+                            <div class="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/5">
+                                <span class="text-slate-300">Invested Amount</span>
+                                <span class="font-bold text-lg text-white" id="sipInvestedText">₹0</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/5">
+                                <span class="text-slate-300">Est. Returns</span>
+                                <span class="font-bold text-lg text-emerald-400" id="sipReturnsText">₹0</span>
+                            </div>
+                            <div class="pt-6 border-t border-white/10 flex justify-between items-center">
+                                <div>
+                                    <span class="block font-medium text-slate-300">Total Value</span>
+                                    <span class="text-xs text-indigo-300" id="sipMaturityLabel">By Jan 2036</span>
+                                </div>
+                                <span class="text-3xl font-extrabold text-white" id="sipTotalText">₹0</span>
+                            </div>
+                        </div>
+                        <div class="h-56 w-full relative z-10">
+                            <canvas id="sipChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-2xl p-6 shadow-sm">
+                        <h4 class="text-indigo-600 dark:text-indigo-400 font-bold mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-calculator"></i> Real-World Formula Used
+                        </h4>
+                        <div class="text-sm text-slate-700 dark:text-slate-300 space-y-3">
+                            <p><strong>Description:</strong> A Systematic Investment Plan (SIP) calculates the future value of a series of equal, regular monthly investments (made at the beginning of each month) compounding at a given expected rate of return.</p>
+                            <p><strong>Equation:</strong> <code class="bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-mono text-xs text-primary dark:text-indigo-300">FV = P &times; [ ((1 + i)<sup>n</sup> - 1) / i ] &times; (1 + i)</code></p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-slate-950 rounded-2xl p-5 shadow-inner border border-slate-800 relative overflow-hidden flex flex-col">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-indigo-500"></div>
+                        <div class="flex items-center gap-2 mb-3 shrink-0">
+                            <div class="w-3 h-3 rounded-full bg-rose-500"></div><div class="w-3 h-3 rounded-full bg-amber-500"></div><div class="w-3 h-3 rounded-full bg-emerald-500"></div>
+                            <span class="ml-2 text-xs text-slate-500 font-mono tracking-widest">SYSTEM TRACE</span>
+                        </div>
+                        <div id="sipSteps" class="text-sm text-emerald-400 font-mono leading-relaxed flex-1 overflow-y-auto">
+                            <!-- Typewriter Step output goes here -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. Compound Interest -->
+            <section id="ci-calc" class="calc-section">
+                <div class="mb-8">
+                    <h2 class="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">Compound Interest</h2>
+                    <p class="text-slate-500 dark:text-slate-400 mt-2 text-lg">Calculate how your lump-sum money grows over time.</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <div class="lg:col-span-7 bg-white dark:bg-slate-800/80 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700/60 p-6 md:p-8 backdrop-blur-sm transition-colors">
+                        <form id="ciForm" class="space-y-8">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Investment Start Date</label>
+                                <input type="date" id="ciDate" class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-medium shadow-sm">
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Principal Amount (₹)</label>
+                                    <div class="relative">
+                                        <span class="absolute left-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">₹</span>
+                                        <input type="number" id="ciPrincipal" value="100000" class="w-full pl-9 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Compounding Frequency</label>
+                                    <select id="ciFreq" class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all appearance-none text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <option value="1">Annually</option>
+                                        <option value="2">Semi-Annually</option>
+                                        <option value="4">Quarterly</option>
+                                        <option value="12" selected>Monthly</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Interest Rate</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="ciRate" value="8" step="0.1" class="w-full pl-4 pr-10 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">% p.a</span>
+                                    </div>
+                                    <input type="range" id="ciRateRange" min="1" max="30" step="0.1" value="8" class="w-full mt-2">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Time Period</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="ciTime" value="5" class="w-full pl-4 pr-16 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">Years</span>
+                                    </div>
+                                    <input type="range" id="ciTimeRange" min="1" max="40" step="1" value="5" class="w-full mt-2">
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 to-indigo-950 rounded-3xl shadow-xl p-6 md:p-8 flex flex-col relative overflow-hidden text-white border border-indigo-900">
+                        <div class="absolute -top-24 -right-24 w-64 h-64 bg-primary/30 rounded-full blur-3xl"></div>
+                        <h3 class="text-xl font-bold mb-6 pb-4 border-b border-white/10 relative z-10 flex items-center justify-between">
+                            Results <i class="fa-solid fa-arrow-trend-up text-indigo-400"></i>
+                        </h3>
+                        <div class="space-y-5 mb-8 flex-1 relative z-10">
+                            <div class="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/5">
+                                <span class="text-slate-300">Principal Amount</span>
+                                <span class="font-bold text-lg text-white" id="ciPrincipalText">₹0</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/5">
+                                <span class="text-slate-300">Total Interest</span>
+                                <span class="font-bold text-lg text-indigo-400" id="ciInterestText">₹0</span>
+                            </div>
+                            <div class="pt-6 border-t border-white/10 flex justify-between items-center">
+                                <div>
+                                    <span class="block font-medium text-slate-300">Total Amount</span>
+                                    <span class="text-xs text-indigo-300" id="ciMaturityLabel">By Jan 2031</span>
+                                </div>
+                                <span class="text-3xl font-extrabold text-white" id="ciTotalText">₹0</span>
+                            </div>
+                        </div>
+                        <div class="h-56 w-full relative z-10">
+                            <canvas id="ciChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-2xl p-6 shadow-sm">
+                        <h4 class="text-indigo-600 dark:text-indigo-400 font-bold mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-calculator"></i> Real-World Formula Used
+                        </h4>
+                        <div class="text-sm text-slate-700 dark:text-slate-300 space-y-3">
+                            <p><strong>Description:</strong> Compound Interest calculates the interest earned on both the initial principal and the accumulated interest from previous periods.</p>
+                            <p><strong>Equation:</strong> <code class="bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-mono text-xs text-primary dark:text-indigo-300">A = P &times; (1 + r/n)<sup>(n &times; t)</sup></code></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 rounded-2xl p-5 shadow-inner border border-slate-800 relative overflow-hidden flex flex-col">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-indigo-500"></div>
+                        <div class="flex items-center gap-2 mb-3 shrink-0">
+                            <div class="w-3 h-3 rounded-full bg-rose-500"></div><div class="w-3 h-3 rounded-full bg-amber-500"></div><div class="w-3 h-3 rounded-full bg-emerald-500"></div>
+                            <span class="ml-2 text-xs text-slate-500 font-mono tracking-widest">SYSTEM TRACE</span>
+                        </div>
+                        <div id="ciSteps" class="text-sm text-emerald-400 font-mono leading-relaxed flex-1 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Simple Interest -->
+            <section id="si-calc" class="calc-section">
+                <div class="mb-8">
+                    <h2 class="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">Simple Interest</h2>
+                    <p class="text-slate-500 dark:text-slate-400 mt-2 text-lg">Calculate straight-line interest on a principal amount.</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <div class="lg:col-span-7 bg-white dark:bg-slate-800/80 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700/60 p-6 md:p-8 backdrop-blur-sm transition-colors">
+                        <form id="siForm" class="space-y-8">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Start Date</label>
+                                <input type="date" id="siDate" class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-medium shadow-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Principal Amount (₹)</label>
+                                <div class="relative">
+                                    <span class="absolute left-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">₹</span>
+                                    <input type="number" id="siPrincipal" value="50000" class="w-full pl-9 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Interest Rate</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="siRate" value="6" step="0.1" class="w-full pl-4 pr-10 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">% p.a</span>
+                                    </div>
+                                    <input type="range" id="siRateRange" min="1" max="30" step="0.1" value="6" class="w-full mt-2">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Time Period</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="siTime" value="3" class="w-full pl-4 pr-16 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">Years</span>
+                                    </div>
+                                    <input type="range" id="siTimeRange" min="1" max="40" step="1" value="3" class="w-full mt-2">
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 to-indigo-950 rounded-3xl shadow-xl p-6 md:p-8 flex flex-col relative overflow-hidden text-white border border-indigo-900">
+                        <div class="absolute -top-24 -left-24 w-64 h-64 bg-accent/20 rounded-full blur-3xl"></div>
+                        <h3 class="text-xl font-bold mb-6 pb-4 border-b border-white/10 relative z-10 flex items-center justify-between">
+                            Results <i class="fa-solid fa-percent text-indigo-400"></i>
+                        </h3>
+                        <div class="space-y-5 mb-8 flex-1 relative z-10">
+                            <div class="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/5">
+                                <span class="text-slate-300">Principal Amount</span>
+                                <span class="font-bold text-lg text-white" id="siPrincipalText">₹0</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/5">
+                                <span class="text-slate-300">Simple Interest</span>
+                                <span class="font-bold text-lg text-amber-400" id="siInterestText">₹0</span>
+                            </div>
+                            <div class="pt-6 border-t border-white/10 flex justify-between items-center">
+                                <div>
+                                    <span class="block font-medium text-slate-300">Total Amount</span>
+                                    <span class="text-xs text-indigo-300" id="siMaturityLabel">By 2029</span>
+                                </div>
+                                <span class="text-3xl font-extrabold text-white" id="siTotalText">₹0</span>
+                            </div>
+                        </div>
+                        <div class="h-56 w-full relative z-10">
+                            <canvas id="siChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-2xl p-6 shadow-sm">
+                        <h4 class="text-indigo-600 dark:text-indigo-400 font-bold mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-calculator"></i> Real-World Formula Used
+                        </h4>
+                        <div class="text-sm text-slate-700 dark:text-slate-300 space-y-3">
+                            <p><strong>Description:</strong> Simple Interest is strictly calculated on the base principal amount. Unlike compound interest, it does not accrue interest upon interest.</p>
+                            <p><strong>Equation:</strong> <code class="bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-mono text-xs text-primary dark:text-indigo-300">Total Amount = P + (P &times; R &times; T) / 100</code></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 rounded-2xl p-5 shadow-inner border border-slate-800 relative overflow-hidden flex flex-col">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-indigo-500"></div>
+                        <div class="flex items-center gap-2 mb-3 shrink-0">
+                            <div class="w-3 h-3 rounded-full bg-rose-500"></div><div class="w-3 h-3 rounded-full bg-amber-500"></div><div class="w-3 h-3 rounded-full bg-emerald-500"></div>
+                            <span class="ml-2 text-xs text-slate-500 font-mono tracking-widest">SYSTEM TRACE</span>
+                        </div>
+                        <div id="siSteps" class="text-sm text-emerald-400 font-mono leading-relaxed flex-1 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. Loan / EMI Calculator -->
+            <section id="loan-calc" class="calc-section">
+                <div class="mb-8">
+                    <h2 class="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">EMI Calculator</h2>
+                    <p class="text-slate-500 dark:text-slate-400 mt-2 text-lg">Calculate Equated Monthly Installments for any loan.</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <div class="lg:col-span-7 bg-white dark:bg-slate-800/80 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700/60 p-6 md:p-8 backdrop-blur-sm transition-colors">
+                        <form id="loanForm" class="space-y-8">
+                            
+                            <div class="flex gap-3 mb-2 overflow-x-auto pb-4 custom-scrollbar">
+                                <button type="button" class="loan-preset-btn active px-5 py-2.5 text-sm font-bold rounded-xl bg-primary text-white border border-primary whitespace-nowrap shadow-md shadow-primary/20 transition-all" data-rate="8.5" data-time="20">Home Loan</button>
+                                <button type="button" class="loan-preset-btn px-5 py-2.5 text-sm font-bold rounded-xl bg-slate-50 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-600 whitespace-nowrap transition-all" data-rate="9.0" data-time="5">Car Loan</button>
+                                <button type="button" class="loan-preset-btn px-5 py-2.5 text-sm font-bold rounded-xl bg-slate-50 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-600 whitespace-nowrap transition-all" data-rate="12.5" data-time="3">Personal Loan</button>
+                                <button type="button" class="loan-preset-btn px-5 py-2.5 text-sm font-bold rounded-xl bg-slate-50 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-600 whitespace-nowrap transition-all" data-rate="11.0" data-time="5">Business Loan</button>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Loan Start Date</label>
+                                    <input type="date" id="loanDate" class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-medium shadow-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Loan Amount (₹)</label>
+                                    <div class="relative">
+                                        <span class="absolute left-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">₹</span>
+                                        <input type="number" id="loanAmount" value="5000000" class="w-full pl-9 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Interest Rate</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="loanRate" value="8.5" step="0.1" class="w-full pl-4 pr-10 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">% p.a</span>
+                                    </div>
+                                    <input type="range" id="loanRateRange" min="1" max="30" step="0.1" value="8.5" class="w-full mt-2">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Loan Tenure</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="loanTime" value="20" class="w-full pl-4 pr-16 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">Years</span>
+                                    </div>
+                                    <input type="range" id="loanTimeRange" min="1" max="30" step="1" value="20" class="w-full mt-2">
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 to-indigo-950 rounded-3xl shadow-xl p-6 md:p-8 flex flex-col relative overflow-hidden text-white border border-indigo-900">
+                        <div class="absolute -top-24 -left-24 w-64 h-64 bg-red-500/20 rounded-full blur-3xl"></div>
+                        <h3 class="text-xl font-bold mb-6 pb-4 border-b border-white/10 relative z-10 flex items-center justify-between">
+                            EMI Results <i class="fa-solid fa-house-chimney text-indigo-400"></i>
+                        </h3>
+
+                        <div class="bg-indigo-600/30 rounded-2xl p-5 mb-6 text-center border border-indigo-500/30 backdrop-blur-sm relative z-10">
+                            <span class="block text-sm font-semibold text-indigo-200 mb-1">Monthly EMI</span>
+                            <span class="text-4xl font-extrabold text-white" id="loanEmiText">₹0</span>
+                        </div>
+
+                        <div class="space-y-4 mb-8 flex-1 relative z-10">
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400">Principal Amount</span>
+                                <span class="font-bold text-white" id="loanPrincipalText">₹0</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400">Total Interest</span>
+                                <span class="font-bold text-red-400" id="loanInterestText">₹0</span>
+                            </div>
+                            <div class="pt-4 border-t border-white/10 flex justify-between items-center">
+                                <div>
+                                    <span class="font-medium text-slate-300">Total Payment</span>
+                                    <span class="block text-xs text-indigo-300" id="loanMaturityLabel">Payoff Date</span>
+                                </div>
+                                <span class="font-bold text-xl text-white" id="loanTotalText">₹0</span>
+                            </div>
+                        </div>
+                        <div class="h-48 w-full relative z-10">
+                            <canvas id="loanChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-2xl p-6 shadow-sm">
+                        <h4 class="text-indigo-600 dark:text-indigo-400 font-bold mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-calculator"></i> Real-World Formula Used
+                        </h4>
+                        <div class="text-sm text-slate-700 dark:text-slate-300 space-y-3">
+                            <p><strong>Description:</strong> Equated Monthly Installment (EMI) applies a fixed monthly amount that effectively pays down both the outstanding principal and accrued interest simultaneously.</p>
+                            <p><strong>Equation:</strong> <code class="bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-mono text-xs text-primary dark:text-indigo-300">EMI = [P &times; r &times; (1 + r)<sup>n</sup>] / [(1 + r)<sup>n</sup> - 1]</code></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 rounded-2xl p-5 shadow-inner border border-slate-800 relative overflow-hidden flex flex-col">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-indigo-500"></div>
+                        <div class="flex items-center gap-2 mb-3 shrink-0">
+                            <div class="w-3 h-3 rounded-full bg-rose-500"></div><div class="w-3 h-3 rounded-full bg-amber-500"></div><div class="w-3 h-3 rounded-full bg-emerald-500"></div>
+                            <span class="ml-2 text-xs text-slate-500 font-mono tracking-widest">SYSTEM TRACE</span>
+                        </div>
+                        <div id="loanSteps" class="text-sm text-emerald-400 font-mono leading-relaxed flex-1 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4b. Amortization Calculator -->
+            <section id="amort-calc" class="calc-section">
+                <div class="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">Amortization Schedule</h2>
+                        <p class="text-slate-500 dark:text-slate-400 mt-2 text-lg">Year-by-year breakdown of your loan repayment.</p>
+                    </div>
+                    <button onclick="exportAmortPDF()" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 rounded-xl font-bold transition-all shadow-lg shadow-indigo-500/30">
+                        <i class="fa-solid fa-file-pdf"></i> Export to PDF
+                    </button>
+                </div>
+                
+                <div id="amort-export-area" class="grid grid-cols-1 lg:grid-cols-12 gap-8 p-4 bg-white dark:bg-transparent rounded-3xl">
+                    <div class="lg:col-span-4 flex flex-col gap-6">
+                        <div class="bg-white dark:bg-slate-800/80 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700/60 p-6 md:p-8 backdrop-blur-sm transition-colors" data-html2canvas-ignore>
+                            <form id="amortForm" class="space-y-8">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Loan Start Date</label>
+                                    <input type="date" id="amortDate" class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-medium shadow-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Loan Amount (₹)</label>
+                                    <div class="relative">
+                                        <span class="absolute left-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">₹</span>
+                                        <input type="number" id="amortAmount" value="5000000" class="w-full pl-9 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Interest Rate</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="amortRate" value="8.5" step="0.1" class="w-full pl-4 pr-10 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">% p.a</span>
+                                    </div>
+                                    <input type="range" id="amortRateRange" min="1" max="30" step="0.1" value="8.5" class="w-full mt-2">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Loan Tenure</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="amortTime" value="20" class="w-full pl-4 pr-16 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">Years</span>
+                                    </div>
+                                    <input type="range" id="amortTimeRange" min="1" max="30" step="1" value="20" class="w-full mt-2">
+                                </div>
+                            </form>
+                        </div>
+                        
+                        <div class="bg-gradient-to-br from-indigo-600 to-primaryDark rounded-3xl p-8 border border-indigo-500 shadow-xl text-center text-white relative overflow-hidden">
+                            <div class="absolute -top-10 -right-10 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
+                            <span class="block text-sm font-semibold text-indigo-200 mb-1 relative z-10">Monthly EMI</span>
+                            <span class="text-4xl font-extrabold text-white relative z-10" id="amortEmiText">₹0</span>
+                            <div class="mt-5 pt-5 border-t border-white/20 flex justify-between items-center relative z-10">
+                                <span class="text-sm text-indigo-100 font-medium">Total Interest Paid</span>
+                                <span class="font-bold text-rose-300" id="amortInterestText">₹0</span>
+                            </div>
+                        </div>
+
+                        <!-- Terminal box for amort -->
+                        <div class="bg-slate-950 rounded-2xl p-5 shadow-inner border border-slate-800 relative overflow-hidden flex flex-col mt-2" data-html2canvas-ignore>
+                            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-indigo-500"></div>
+                            <div class="flex items-center gap-2 mb-3 shrink-0">
+                                <div class="w-3 h-3 rounded-full bg-rose-500"></div><div class="w-3 h-3 rounded-full bg-amber-500"></div><div class="w-3 h-3 rounded-full bg-emerald-500"></div>
+                                <span class="ml-2 text-xs text-slate-500 font-mono tracking-widest">SYSTEM TRACE</span>
+                            </div>
+                            <div id="amortSteps" class="text-sm text-emerald-400 font-mono leading-relaxed flex-1 overflow-y-auto"></div>
+                        </div>
+
+                    </div>
+                    
+                    <div class="lg:col-span-8 bg-white dark:bg-slate-800/80 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700/60 overflow-hidden flex flex-col transition-colors backdrop-blur-sm">
+                        <div class="p-6 border-b border-slate-100 dark:border-slate-700/60 bg-slate-50 dark:bg-slate-800 transition-colors">
+                            <h3 class="text-xl font-bold text-slate-800 dark:text-white flex items-center justify-between">
+                                Annual Schedule <span class="text-xs font-medium px-3 py-1 bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300 rounded-full" id="amortPayoffBadge">Ends 2046</span>
+                            </h3>
+                        </div>
+                        <div class="overflow-x-auto overflow-y-auto max-h-[700px] custom-scrollbar">
+                            <table class="w-full text-left border-collapse min-w-[500px]">
+                                <thead class="bg-slate-50 dark:bg-slate-800 sticky top-0 shadow-sm transition-colors z-20">
+                                    <tr>
+                                        <th class="py-4 px-6 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Year</th>
+                                        <th class="py-4 px-6 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Principal Paid</th>
+                                        <th class="py-4 px-6 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Interest Paid</th>
+                                        <th class="py-4 px-6 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Remaining Balance</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="amortTableBody" class="text-sm divide-y divide-slate-100 dark:divide-slate-700/50">
+                                    <!-- Rows generated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-2xl p-6 shadow-sm">
+                    <h4 class="text-indigo-600 dark:text-indigo-400 font-bold mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-calculator"></i> Real-World Formula Used
+                    </h4>
+                    <div class="text-sm text-slate-700 dark:text-slate-300 space-y-3">
+                        <p><strong>Description:</strong> An amortization schedule splits your regular monthly EMI payment into two portions: Interest and Principal. Over time, the interest portion shrinks, and the principal portion grows.</p>
+                        <p><strong>Equation:</strong> <code class="bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-mono text-xs text-primary dark:text-indigo-300">Interest = Remaining Balance &times; (Annual Rate / 12)</code></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. Dividend Calculator -->
+            <section id="div-calc" class="calc-section">
+                <div class="mb-8">
+                    <h2 class="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">Dividend Return</h2>
+                    <p class="text-slate-500 dark:text-slate-400 mt-2 text-lg">Calculate your passive annual income from stocks.</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-white dark:bg-slate-800/80 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700/60 p-6 md:p-8 backdrop-blur-sm transition-colors">
+                        <form id="divForm" class="space-y-8">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Number of Shares</label>
+                                <input type="number" id="divShares" value="500" class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Average Price per Share (₹)</label>
+                                <div class="relative">
+                                    <span class="absolute left-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">₹</span>
+                                    <input type="number" id="divPrice" value="1200" class="w-full pl-9 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Dividend Yield</label>
+                                <div class="relative mb-4">
+                                    <input type="number" id="divYield" value="3.5" step="0.1" class="w-full pl-4 pr-10 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                    <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">%</span>
+                                </div>
+                                <input type="range" id="divYieldRange" min="0.1" max="20" step="0.1" value="3.5" class="w-full mt-2">
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-slate-900 to-indigo-950 rounded-3xl shadow-xl p-8 text-white flex flex-col justify-center relative overflow-hidden border border-indigo-900">
+                        <div class="absolute top-0 right-0 w-64 h-64 bg-emerald-500/20 rounded-full blur-3xl"></div>
+                        
+                        <div class="text-center mb-10 relative z-10">
+                            <i class="fa-solid fa-money-bill-wave text-5xl text-emerald-400 mb-6 drop-shadow-[0_0_15px_rgba(16,185,129,0.5)]"></i>
+                            <h3 class="text-lg font-medium text-slate-300">Total Annual Dividend</h3>
+                            <div class="text-6xl font-extrabold text-white mt-3" id="divAnnualText">₹0</div>
+                        </div>
+                        
+                        <div class="space-y-5 bg-white/5 rounded-2xl p-6 border border-white/10 relative z-10 backdrop-blur-md">
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400">Total Investment Value</span>
+                                <span class="font-bold text-white text-lg" id="divInvestedText">₹0</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400">Dividend per Share</span>
+                                <span class="font-bold text-emerald-400 text-lg" id="divPerShareText">₹0</span>
+                            </div>
+                            <div class="pt-4 border-t border-white/10 flex justify-between items-center">
+                                <span class="font-medium text-slate-300">Monthly Avg. Income</span>
+                                <span class="font-bold text-emerald-400 text-xl" id="divMonthlyText">₹0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-2xl p-6 shadow-sm">
+                        <h4 class="text-indigo-600 dark:text-indigo-400 font-bold mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-calculator"></i> Real-World Formula Used
+                        </h4>
+                        <div class="text-sm text-slate-700 dark:text-slate-300 space-y-3">
+                            <p><strong>Description:</strong> Estimates passive income from dividend-paying stocks or mutual funds.</p>
+                            <p><strong>Equation:</strong> <code class="bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-mono text-xs text-primary dark:text-indigo-300">Annual Income = Number of Shares &times; (Price &times; Yield %)</code></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 rounded-2xl p-5 shadow-inner border border-slate-800 relative overflow-hidden flex flex-col">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-indigo-500"></div>
+                        <div class="flex items-center gap-2 mb-3 shrink-0">
+                            <div class="w-3 h-3 rounded-full bg-rose-500"></div><div class="w-3 h-3 rounded-full bg-amber-500"></div><div class="w-3 h-3 rounded-full bg-emerald-500"></div>
+                            <span class="ml-2 text-xs text-slate-500 font-mono tracking-widest">SYSTEM TRACE</span>
+                        </div>
+                        <div id="divSteps" class="text-sm text-emerald-400 font-mono leading-relaxed flex-1 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. Bond Calculator -->
+            <section id="bond-calc" class="calc-section">
+                <div class="mb-8">
+                    <h2 class="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">Bond Yield (YTM)</h2>
+                    <p class="text-slate-500 dark:text-slate-400 mt-2 text-lg">Calculate exact Yield to Maturity and Current Yield.</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-white dark:bg-slate-800/80 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700/60 p-6 md:p-8 backdrop-blur-sm transition-colors">
+                        <form id="bondForm" class="space-y-8">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Face / Par Value (₹)</label>
+                                <div class="relative">
+                                    <span class="absolute left-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">₹</span>
+                                    <input type="number" id="bondFace" value="1000" class="w-full pl-9 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Current Market Price (₹)</label>
+                                <div class="relative">
+                                    <span class="absolute left-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">₹</span>
+                                    <input type="number" id="bondPrice" value="950" class="w-full pl-9 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Coupon Rate</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="bondCoupon" value="8" step="0.1" class="w-full pl-4 pr-10 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">%</span>
+                                    </div>
+                                    <input type="range" id="bondCouponRange" min="0.1" max="20" step="0.1" value="8" class="w-full mt-2">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Years to Maturity</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="bondYears" value="5" class="w-full pl-4 pr-12 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">Yr</span>
+                                    </div>
+                                    <input type="range" id="bondYearsRange" min="1" max="40" step="1" value="5" class="w-full mt-2">
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-slate-900 to-indigo-950 rounded-3xl shadow-xl p-6 md:p-8 flex flex-col justify-center relative overflow-hidden text-white border border-indigo-900">
+                        <div class="absolute -top-24 -left-24 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl"></div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10">
+                            <div class="bg-white/5 rounded-2xl p-6 border border-white/10 text-center backdrop-blur-md">
+                                <p class="text-sm font-medium text-slate-400 mb-2">Current Yield</p>
+                                <div class="text-4xl font-extrabold text-white" id="bondCYText">0%</div>
+                                <p class="text-xs text-slate-500 mt-3">Annual Coupon / Price</p>
+                            </div>
+
+                            <div class="bg-indigo-600/30 rounded-2xl p-6 border border-indigo-500/40 text-center backdrop-blur-md">
+                                <p class="text-sm font-medium text-indigo-200 mb-2">Exact YTM</p>
+                                <div class="text-4xl font-extrabold text-white" id="bondYTMText">0%</div>
+                                <p class="text-xs text-indigo-300/70 mt-3">Yield To Maturity</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-10 space-y-5 bg-white/5 rounded-2xl p-6 border border-white/10 relative z-10 backdrop-blur-md">
+                            <div class="flex justify-between items-center pb-4 border-b border-white/10">
+                                <span class="text-slate-300 font-medium">Annual Coupon Payment</span>
+                                <span class="font-bold text-white text-lg" id="bondPaymentText">₹0</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-300 font-medium">Capital Gain/Loss at Maturity</span>
+                                <span class="font-bold text-lg" id="bondGainText">₹0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-2xl p-6 shadow-sm">
+                        <h4 class="text-indigo-600 dark:text-indigo-400 font-bold mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-calculator"></i> Real-World Formula Used
+                        </h4>
+                        <div class="text-sm text-slate-700 dark:text-slate-300 space-y-3">
+                            <p><strong>Description:</strong> YTM uses the Bisection Iteration Method to find the exact rate "r" that balances the present value of all future cash flows (coupons + final face value) against the current market price.</p>
+                            <p><strong>Equation:</strong> <code class="bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-mono text-xs text-primary dark:text-indigo-300">Price = &Sigma; [ Coupon / (1 + YTM)<sup>t</sup> ] + [ Face Value / (1 + YTM)<sup>n</sup> ]</code></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 rounded-2xl p-5 shadow-inner border border-slate-800 relative overflow-hidden flex flex-col">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-indigo-500"></div>
+                        <div class="flex items-center gap-2 mb-3 shrink-0">
+                            <div class="w-3 h-3 rounded-full bg-rose-500"></div><div class="w-3 h-3 rounded-full bg-amber-500"></div><div class="w-3 h-3 rounded-full bg-emerald-500"></div>
+                            <span class="ml-2 text-xs text-slate-500 font-mono tracking-widest">SYSTEM TRACE</span>
+                        </div>
+                        <div id="bondSteps" class="text-sm text-emerald-400 font-mono leading-relaxed flex-1 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6a. FD Calculator -->
+            <section id="fd-calc" class="calc-section">
+                <div class="mb-8">
+                    <h2 class="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">FD Calculator</h2>
+                    <p class="text-slate-500 dark:text-slate-400 mt-2 text-lg">Calculate compounded returns on your Fixed Deposits.</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <div class="lg:col-span-7 bg-white dark:bg-slate-800/80 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700/60 p-6 md:p-8 backdrop-blur-sm transition-colors">
+                        <form id="fdForm" class="space-y-8">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Deposit Date</label>
+                                <input type="date" id="fdDate" class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-medium shadow-sm">
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Deposit Amount (₹)</label>
+                                    <div class="relative">
+                                        <span class="absolute left-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">₹</span>
+                                        <input type="number" id="fdAmount" value="100000" class="w-full pl-9 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                    </div>
+                                    <input type="range" id="fdAmountRange" min="10000" max="10000000" step="10000" value="100000" class="w-full mt-2">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Compounding Frequency</label>
+                                    <select id="fdFreq" class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all appearance-none text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <option value="1">Annually</option>
+                                        <option value="2">Semi-Annually</option>
+                                        <option value="4" selected>Quarterly (Standard)</option>
+                                        <option value="12">Monthly</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Interest Rate</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="fdRate" value="7.5" step="0.1" class="w-full pl-4 pr-10 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">% p.a</span>
+                                    </div>
+                                    <input type="range" id="fdRateRange" min="3" max="12" step="0.1" value="7.5" class="w-full mt-2">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Tenure (Years)</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="fdTime" value="3" class="w-full pl-4 pr-16 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">Years</span>
+                                    </div>
+                                    <input type="range" id="fdTimeRange" min="0.5" max="15" step="0.5" value="3" class="w-full mt-2">
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 to-indigo-950 rounded-3xl shadow-xl p-6 md:p-8 flex flex-col relative overflow-hidden text-white border border-indigo-900">
+                        <div class="absolute -top-24 -right-24 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl"></div>
+                        <h3 class="text-xl font-bold mb-6 pb-4 border-b border-white/10 relative z-10 flex items-center justify-between">
+                            FD Summary <i class="fa-solid fa-piggy-bank text-indigo-400"></i>
+                        </h3>
+                        <div class="space-y-5 mb-8 flex-1 relative z-10">
+                            <div class="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/5">
+                                <span class="text-slate-300">Invested Amount</span>
+                                <span class="font-bold text-lg text-white" id="fdPrincipalText">₹0</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/5">
+                                <span class="text-slate-300">Total Interest</span>
+                                <span class="font-bold text-lg text-blue-400" id="fdInterestText">₹0</span>
+                            </div>
+                            <div class="pt-6 border-t border-white/10 flex justify-between items-center">
+                                <div>
+                                    <span class="block font-medium text-slate-300">Maturity Value</span>
+                                    <span class="text-xs text-indigo-300" id="fdMaturityLabel">By End Date</span>
+                                </div>
+                                <span class="text-3xl font-extrabold text-white" id="fdTotalText">₹0</span>
+                            </div>
+                        </div>
+                        <div class="h-56 w-full relative z-10">
+                            <canvas id="fdChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-2xl p-6 shadow-sm">
+                        <h4 class="text-indigo-600 dark:text-indigo-400 font-bold mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-calculator"></i> Real-World Formula Used
+                        </h4>
+                        <div class="text-sm text-slate-700 dark:text-slate-300 space-y-3">
+                            <p><strong>Description:</strong> Fixed Deposits generally use compound interest, meaning interest is periodically reinvested. Indian banks typically compound FDs Quarterly.</p>
+                            <p><strong>Equation:</strong> <code class="bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-mono text-xs text-primary dark:text-indigo-300">A = P &times; (1 + r/n)<sup>(n &times; t)</sup></code></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 rounded-2xl p-5 shadow-inner border border-slate-800 relative overflow-hidden flex flex-col">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-indigo-500"></div>
+                        <div class="flex items-center gap-2 mb-3 shrink-0">
+                            <div class="w-3 h-3 rounded-full bg-rose-500"></div><div class="w-3 h-3 rounded-full bg-amber-500"></div><div class="w-3 h-3 rounded-full bg-emerald-500"></div>
+                            <span class="ml-2 text-xs text-slate-500 font-mono tracking-widest">SYSTEM TRACE</span>
+                        </div>
+                        <div id="fdSteps" class="text-sm text-emerald-400 font-mono leading-relaxed flex-1 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6b. Savings Calculator -->
+            <section id="savings-calc" class="calc-section">
+                <div class="mb-8">
+                    <h2 class="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">Savings Account</h2>
+                    <p class="text-slate-500 dark:text-slate-400 mt-2 text-lg">Calculate accrued interest on your savings balance.</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <div class="lg:col-span-7 bg-white dark:bg-slate-800/80 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700/60 p-6 md:p-8 backdrop-blur-sm transition-colors">
+                        <form id="savingsForm" class="space-y-8">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Start Date</label>
+                                <input type="date" id="savingsDate" class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-medium shadow-sm">
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Average Daily Balance (₹)</label>
+                                <div class="relative mb-4">
+                                    <span class="absolute left-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">₹</span>
+                                    <input type="number" id="savingsBalance" value="50000" class="w-full pl-9 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                </div>
+                                <input type="range" id="savingsBalanceRange" min="1000" max="5000000" step="1000" value="50000" class="w-full mt-2">
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Interest Rate</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="savingsRate" value="3.5" step="0.1" class="w-full pl-4 pr-10 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">% p.a</span>
+                                    </div>
+                                    <input type="range" id="savingsRateRange" min="2" max="8" step="0.1" value="3.5" class="w-full mt-2">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Time Period (Months)</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="savingsTime" value="3" class="w-full pl-4 pr-16 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">Mos</span>
+                                    </div>
+                                    <input type="range" id="savingsTimeRange" min="1" max="60" step="1" value="3" class="w-full mt-2">
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 to-indigo-950 rounded-3xl shadow-xl p-6 md:p-8 flex flex-col relative overflow-hidden text-white border border-indigo-900">
+                        <div class="absolute -top-24 -left-24 w-64 h-64 bg-teal-500/20 rounded-full blur-3xl"></div>
+                        <h3 class="text-xl font-bold mb-6 pb-4 border-b border-white/10 relative z-10 flex items-center justify-between">
+                            Interest Earned <i class="fa-solid fa-building-columns text-indigo-400"></i>
+                        </h3>
+                        <div class="space-y-5 mb-8 flex-1 relative z-10">
+                            <div class="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/5">
+                                <span class="text-slate-300">Average Balance</span>
+                                <span class="font-bold text-lg text-white" id="savingsPrincipalText">₹0</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/5">
+                                <span class="text-slate-300">Interest Accrued</span>
+                                <span class="font-bold text-lg text-teal-400" id="savingsInterestText">₹0</span>
+                            </div>
+                            <div class="pt-6 border-t border-white/10 flex justify-between items-center">
+                                <div>
+                                    <span class="block font-medium text-slate-300">Total Balance</span>
+                                    <span class="text-xs text-indigo-300" id="savingsMaturityLabel">By End Date</span>
+                                </div>
+                                <span class="text-3xl font-extrabold text-white" id="savingsTotalText">₹0</span>
+                            </div>
+                        </div>
+                        <div class="h-56 w-full relative z-10">
+                            <canvas id="savingsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-2xl p-6 shadow-sm">
+                        <h4 class="text-indigo-600 dark:text-indigo-400 font-bold mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-calculator"></i> Real-World Formula Used
+                        </h4>
+                        <div class="text-sm text-slate-700 dark:text-slate-300 space-y-3">
+                            <p><strong>Description:</strong> Savings accounts calculate interest daily based on the end-of-day balance, but typically credit it to your account on a quarterly basis.</p>
+                            <p><strong>Equation:</strong> <code class="bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-mono text-xs text-primary dark:text-indigo-300">Interest = (Daily Balance &times; Rate &times; Days in Month) / 365</code></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 rounded-2xl p-5 shadow-inner border border-slate-800 relative overflow-hidden flex flex-col">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-indigo-500"></div>
+                        <div class="flex items-center gap-2 mb-3 shrink-0">
+                            <div class="w-3 h-3 rounded-full bg-rose-500"></div><div class="w-3 h-3 rounded-full bg-amber-500"></div><div class="w-3 h-3 rounded-full bg-emerald-500"></div>
+                            <span class="ml-2 text-xs text-slate-500 font-mono tracking-widest">SYSTEM TRACE</span>
+                        </div>
+                        <div id="savingsSteps" class="text-sm text-emerald-400 font-mono leading-relaxed flex-1 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6c. Gold Loan Calculator -->
+            <section id="gold-calc" class="calc-section">
+                <div class="mb-8">
+                    <h2 class="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">Gold Loan</h2>
+                    <p class="text-slate-500 dark:text-slate-400 mt-2 text-lg">Estimate eligible loan amount against your gold jewelry.</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <div class="lg:col-span-7 bg-white dark:bg-slate-800/80 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700/60 p-6 md:p-8 backdrop-blur-sm transition-colors">
+                        <form id="goldForm" class="space-y-8">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Gold Weight (Grams)</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="goldWeight" value="50" class="w-full pl-4 pr-10 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">g</span>
+                                    </div>
+                                    <input type="range" id="goldWeightRange" min="1" max="1000" step="1" value="50" class="w-full mt-2">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Gold Purity</label>
+                                    <select id="goldPurity" class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all appearance-none text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <option value="24">24 Karat (99.9%)</option>
+                                        <option value="22" selected>22 Karat (91.6%)</option>
+                                        <option value="20">20 Karat (83.3%)</option>
+                                        <option value="18">18 Karat (75.0%)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Current Price (per gram)</label>
+                                    <div class="relative mb-4">
+                                        <span class="absolute left-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">₹</span>
+                                        <input type="number" id="goldPrice" value="7000" class="w-full pl-9 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                    </div>
+                                    <input type="range" id="goldPriceRange" min="4000" max="10000" step="100" value="7000" class="w-full mt-2">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">LTV (Loan to Value)</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="goldLTV" value="75" class="w-full pl-4 pr-10 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">%</span>
+                                    </div>
+                                    <input type="range" id="goldLTVRange" min="50" max="90" step="1" value="75" class="w-full mt-2">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Interest Rate</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="goldRate" value="10" step="0.1" class="w-full pl-4 pr-10 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">% p.a</span>
+                                    </div>
+                                    <input type="range" id="goldRateRange" min="5" max="24" step="0.1" value="10" class="w-full mt-2">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Tenure (Months)</label>
+                                    <div class="relative mb-4">
+                                        <input type="number" id="goldTime" value="12" class="w-full pl-4 pr-16 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-bold text-lg shadow-sm">
+                                        <span class="absolute right-4 top-3.5 text-slate-400 dark:text-slate-500 font-bold">Mos</span>
+                                    </div>
+                                    <input type="range" id="goldTimeRange" min="1" max="36" step="1" value="12" class="w-full mt-2">
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 to-indigo-950 rounded-3xl shadow-xl p-6 md:p-8 flex flex-col relative overflow-hidden text-white border border-indigo-900">
+                        <div class="absolute -top-24 -right-24 w-64 h-64 bg-amber-500/20 rounded-full blur-3xl"></div>
+                        <h3 class="text-xl font-bold mb-6 pb-4 border-b border-white/10 relative z-10 flex items-center justify-between">
+                            Loan Estimate <i class="fa-solid fa-coins text-amber-400"></i>
+                        </h3>
+                        <div class="space-y-5 mb-8 flex-1 relative z-10">
+                            <div class="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/5">
+                                <span class="text-slate-300">Gold Value (Actual)</span>
+                                <span class="font-bold text-lg text-slate-300" id="goldValueText">₹0</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/5 border-l-4 border-l-amber-400">
+                                <span class="text-white font-medium">Max Eligible Loan</span>
+                                <span class="font-bold text-xl text-amber-400" id="goldLoanAmountText">₹0</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/5">
+                                <span class="text-slate-300">Total Interest</span>
+                                <span class="font-bold text-lg text-rose-400" id="goldInterestText">₹0</span>
+                            </div>
+                            <div class="pt-6 border-t border-white/10 flex justify-between items-center">
+                                <span class="block font-medium text-slate-300">Total Repayment</span>
+                                <span class="text-3xl font-extrabold text-white" id="goldTotalText">₹0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/50 rounded-2xl p-6 shadow-sm">
+                        <h4 class="text-indigo-600 dark:text-indigo-400 font-bold mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-calculator"></i> Real-World Formula Used
+                        </h4>
+                        <div class="text-sm text-slate-700 dark:text-slate-300 space-y-3">
+                            <p><strong>Description:</strong> Banks adjust your physical gold weight by purity (Karat) before evaluating it against the current 24K price. You then receive a percentage of that value based on the LTV (Loan-To-Value) ratio set by RBI guidelines (typically 75%).</p>
+                            <p><strong>Equation:</strong> <code class="bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-mono text-xs text-primary dark:text-indigo-300">Max Loan = [Weight &times; Price &times; (Karat/24)] &times; LTV%</code></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 rounded-2xl p-5 shadow-inner border border-slate-800 relative overflow-hidden flex flex-col">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-indigo-500"></div>
+                        <div class="flex items-center gap-2 mb-3 shrink-0">
+                            <div class="w-3 h-3 rounded-full bg-rose-500"></div><div class="w-3 h-3 rounded-full bg-amber-500"></div><div class="w-3 h-3 rounded-full bg-emerald-500"></div>
+                            <span class="ml-2 text-xs text-slate-500 font-mono tracking-widest">SYSTEM TRACE</span>
+                        </div>
+                        <div id="goldSteps" class="text-sm text-emerald-400 font-mono leading-relaxed flex-1 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7. Age Calculator -->
+            <section id="age-calc" class="calc-section">
+                <div class="mb-8">
+                    <h2 class="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">Age Calculator</h2>
+                    <p class="text-slate-500 dark:text-slate-400 mt-2 text-lg">Calculate your exact age and total days lived.</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <div class="lg:col-span-6 bg-white dark:bg-slate-800/80 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700/60 p-6 md:p-8 backdrop-blur-sm transition-colors">
+                        <form id="ageForm" class="space-y-8">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Date of Birth</label>
+                                <input type="date" id="ageDob" class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-medium shadow-sm">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Calculate Age At</label>
+                                <input type="date" id="ageAtDate" class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-medium shadow-sm">
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="lg:col-span-6 bg-gradient-to-br from-slate-900 to-indigo-950 rounded-3xl shadow-xl p-6 md:p-8 flex flex-col justify-center relative overflow-hidden text-white border border-indigo-900">
+                        <div class="absolute -bottom-24 -right-24 w-64 h-64 bg-accent/20 rounded-full blur-3xl"></div>
+                        
+                        <h3 class="text-xl font-bold mb-6 pb-4 border-b border-white/10 relative z-10 flex items-center justify-between">
+                            Exact Age <i class="fa-solid fa-cake-candles text-indigo-400"></i>
+                        </h3>
+
+                        <div class="bg-indigo-600/30 rounded-2xl p-6 mb-6 text-center border border-indigo-500/30 backdrop-blur-sm relative z-10">
+                            <div class="flex justify-center items-end gap-2 text-white">
+                                <span class="text-5xl font-extrabold" id="ageYears">0</span>
+                                <span class="text-lg text-indigo-200 mb-1">Years</span>
+                                <span class="text-4xl font-bold ml-2" id="ageMonths">0</span>
+                                <span class="text-lg text-indigo-200 mb-1">Months</span>
+                                <span class="text-4xl font-bold ml-2" id="ageDays">0</span>
+                                <span class="text-lg text-indigo-200 mb-1">Days</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-4 relative z-10">
+                            <div class="bg-white/5 rounded-xl p-4 border border-white/10 flex justify-between items-center backdrop-blur-md">
+                                <span class="text-slate-300">Total Days Lived</span>
+                                <span class="font-bold text-white text-lg" id="ageTotalDays">0 Days</span>
+                            </div>
+                            <div class="bg-white/5 rounded-xl p-4 border border-white/10 flex justify-between items-center backdrop-blur-md">
+                                <span class="text-slate-300">Next Birthday In</span>
+                                <span class="font-bold text-accent text-lg" id="ageNextBday">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 8. Time Difference Calculator -->
+            <section id="time-calc" class="calc-section">
+                <div class="mb-8">
+                    <h2 class="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">Time Difference</h2>
+                    <p class="text-slate-500 dark:text-slate-400 mt-2 text-lg">Find the exact duration between two dates and times.</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <div class="lg:col-span-6 bg-white dark:bg-slate-800/80 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700/60 p-6 md:p-8 backdrop-blur-sm transition-colors">
+                        <form id="timeForm" class="space-y-8">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Start Date & Time</label>
+                                <input type="datetime-local" id="timeStart" class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-medium shadow-sm [color-scheme:light] dark:[color-scheme:dark]">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">End Date & Time</label>
+                                <input type="datetime-local" id="timeEnd" class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white font-medium shadow-sm [color-scheme:light] dark:[color-scheme:dark]">
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="lg:col-span-6 bg-gradient-to-br from-slate-900 to-indigo-950 rounded-3xl shadow-xl p-6 md:p-8 flex flex-col justify-center relative overflow-hidden text-white border border-indigo-900">
+                        <div class="absolute -top-24 -left-24 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl"></div>
+                        
+                        <h3 class="text-xl font-bold mb-6 pb-4 border-b border-white/10 relative z-10 flex items-center justify-between">
+                            Duration Breakdown <i class="fa-solid fa-stopwatch text-indigo-400"></i>
+                        </h3>
+
+                        <div class="bg-indigo-600/30 rounded-2xl p-6 mb-6 text-center border border-indigo-500/30 backdrop-blur-sm relative z-10">
+                            <span class="block text-sm font-semibold text-indigo-200 mb-2">Exact Difference</span>
+                            <span class="text-3xl md:text-4xl font-extrabold text-white" id="timeDiffFormatted">0 Days, 0 Hours</span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4 relative z-10">
+                            <div class="bg-white/5 rounded-xl p-5 border border-white/10 text-center backdrop-blur-md">
+                                <span class="block text-slate-400 text-sm mb-1">Total Hours</span>
+                                <span class="font-bold text-white text-2xl" id="timeTotalHours">0</span>
+                            </div>
+                            <div class="bg-white/5 rounded-xl p-5 border border-white/10 text-center backdrop-blur-md">
+                                <span class="block text-slate-400 text-sm mb-1">Total Minutes</span>
+                                <span class="font-bold text-emerald-400 text-2xl" id="timeTotalMins">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 8b. Expense & Income Tracker -->
+            <section id="tracker-calc" class="calc-section">
+                <div class="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">Expense Tracker</h2>
+                        <p class="text-slate-500 dark:text-slate-400 mt-2 text-lg">Manage incomes, track expenses, and view dashboard reports.</p>
+                    </div>
+                    <button onclick="exportTrackerPDF()" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 rounded-xl font-bold transition-all shadow-lg shadow-indigo-500/30">
+                        <i class="fa-solid fa-file-pdf"></i> Export to PDF
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    
+                    <!-- Dashboard & Reports (Exportable Area) -->
+                    <div class="lg:col-span-8 flex flex-col gap-6" id="tracker-dashboard-export">
+                        
+                        <div class="bg-white dark:bg-slate-800/80 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700/60 p-6 md:p-8 backdrop-blur-sm transition-colors">
+                            <h3 class="text-xl font-bold text-slate-800 dark:text-white mb-6 border-b border-slate-200 dark:border-slate-700 pb-4">Financial Dashboard</h3>
+                            
+                            <!-- Summary Cards -->
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                                <div class="bg-gradient-to-br from-indigo-500 to-primaryDark rounded-2xl p-5 text-white shadow-lg">
+                                    <span class="block text-indigo-100 text-sm font-medium mb-1">Total Balance</span>
+                                    <span class="text-3xl font-extrabold" id="trackerBalance">₹0</span>
+                                </div>
+                                <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-5 text-white shadow-lg">
+                                    <span class="block text-emerald-100 text-sm font-medium mb-1">Total Income</span>
+                                    <span class="text-2xl font-bold" id="trackerIncome">₹0</span>
+                                </div>
+                                <div class="bg-gradient-to-br from-rose-500 to-red-600 rounded-2xl p-5 text-white shadow-lg">
+                                    <span class="block text-rose-100 text-sm font-medium mb-1">Total Expenses</span>
+                                    <span class="text-2xl font-bold" id="trackerExpense">₹0</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Chart Area -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                                <div class="h-64 relative w-full">
+                                    <canvas id="trackerChart"></canvas>
+                                </div>
+                                <div>
+                                    <h4 class="text-lg font-bold text-slate-800 dark:text-white mb-4">Expense by Category</h4>
+                                    <div id="trackerCategoryLegend" class="space-y-3">
+                                        <!-- Dynamic legend items -->
+                                        <p class="text-slate-500 dark:text-slate-400 text-sm">Add expenses to see breakdown.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recent Transactions -->
+                        <div class="bg-white dark:bg-slate-800/80 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700/60 p-6 md:p-8 backdrop-blur-sm transition-colors">
+                            <h3 class="text-xl font-bold text-slate-800 dark:text-white mb-6 flex justify-between items-center">
+                                Recent Transactions
+                                <button onclick="clearAllTransactions()" class="text-sm text-rose-500 hover:text-rose-600 font-medium px-3 py-1 bg-rose-50 dark:bg-rose-500/10 rounded-lg transition-colors" data-html2canvas-ignore>Clear All</button>
+                            </h3>
+                            <div class="overflow-x-auto w-full">
+                                <table class="w-full text-left border-collapse min-w-[500px]">
+                                    <thead class="bg-slate-50 dark:bg-slate-900/50 border-y border-slate-200 dark:border-slate-700">
+                                        <tr>
+                                            <th class="py-3 px-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Date</th>
+                                            <th class="py-3 px-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Description</th>
+                                            <th class="py-3 px-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Category</th>
+                                            <th class="py-3 px-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Amount</th>
+                                            <th class="py-3 px-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center" data-html2canvas-ignore>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="trackerTableBody" class="divide-y divide-slate-100 dark:divide-slate-700/50">
+                                        <!-- Transactions injected via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Add Transaction Form -->
+                    <div class="lg:col-span-4 flex flex-col gap-6">
+                        <div class="bg-gradient-to-br from-slate-900 to-indigo-950 rounded-3xl shadow-xl p-6 md:p-8 relative overflow-hidden text-white border border-indigo-900 sticky top-4" data-html2canvas-ignore>
+                            <div class="absolute -top-24 -right-24 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl"></div>
+                            <h3 class="text-xl font-bold mb-6 pb-4 border-b border-white/10 relative z-10 flex items-center justify-between">
+                                Add Transaction <i class="fa-solid fa-plus-circle text-indigo-400"></i>
+                            </h3>
+                            
+                            <form id="trackerForm" class="space-y-5 relative z-10">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-300 mb-2">Type</label>
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="trackerType" value="expense" class="peer sr-only" checked onchange="updateTrackerCategories()">
+                                            <div class="text-center px-4 py-3 rounded-xl border border-white/20 text-slate-300 peer-checked:bg-rose-500 peer-checked:border-rose-500 peer-checked:text-white font-medium transition-all">Expense</div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="trackerType" value="income" class="peer sr-only" onchange="updateTrackerCategories()">
+                                            <div class="text-center px-4 py-3 rounded-xl border border-white/20 text-slate-300 peer-checked:bg-emerald-500 peer-checked:border-emerald-500 peer-checked:text-white font-medium transition-all">Income</div>
+                                        </label>
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-300 mb-2">Amount (₹)</label>
+                                    <input type="number" id="trackerAmount" required min="1" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:ring-2 focus:ring-indigo-400 outline-none transition-all text-white font-bold text-lg placeholder-slate-500" placeholder="0">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-300 mb-2">Category</label>
+                                    <select id="trackerCategory" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:ring-2 focus:ring-indigo-400 outline-none transition-all text-white appearance-none [&>option]:text-slate-900 font-medium">
+                                        <!-- Options populated via JS -->
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-300 mb-2">Date</label>
+                                    <input type="date" id="trackerDate" required class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:ring-2 focus:ring-indigo-400 outline-none transition-all text-white font-medium [color-scheme:dark]">
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-300 mb-2">Description</label>
+                                    <input type="text" id="trackerDesc" required class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:ring-2 focus:ring-indigo-400 outline-none transition-all text-white placeholder-slate-500" placeholder="E.g., Groceries, Salary...">
+                                </div>
+
+                                <button type="submit" class="w-full bg-indigo-500 hover:bg-indigo-400 text-white font-bold py-3.5 rounded-xl transition-colors shadow-lg shadow-indigo-500/30 mt-2">
+                                    Save Transaction
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 9. Scientific Calculator -->
+            <section id="sci-calc" class="calc-section">
+                <div class="mb-8">
+                    <h2 class="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">Scientific Calculator</h2>
+                    <p class="text-slate-500 dark:text-slate-400 mt-2 text-lg">Perform complex mathematical equations instantly.</p>
+                </div>
+                
+                <div class="max-w-3xl mx-auto">
+                    <div class="bg-gradient-to-b from-slate-800 to-slate-900 dark:from-slate-900 dark:to-slate-950 p-6 md:p-8 rounded-[2rem] shadow-2xl border-4 border-slate-700/50">
+                        <!-- Screen Display -->
+                        <div class="sci-display-area bg-slate-950 rounded-2xl p-5 mb-6 border border-slate-700/80 flex flex-col justify-end text-right min-h-[140px] relative overflow-hidden">
+                            <div class="absolute inset-0 bg-indigo-500/5 pointer-events-none"></div>
+                            <div id="sciHistDisplay" class="text-slate-400 text-base md:text-lg h-7 font-mono overflow-hidden whitespace-nowrap overflow-x-auto custom-scrollbar mb-1"></div>
+                            <div id="sciMainDisplay" class="text-white text-4xl md:text-5xl font-mono overflow-hidden whitespace-nowrap overflow-x-auto custom-scrollbar tracking-wider font-semibold">0</div>
+                        </div>
+                        
+                        <!-- Button Grid -->
+                        <div class="grid grid-cols-5 gap-3 md:gap-4">
+                            <!-- Row 1 -->
+                            <button class="sci-btn bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-sm md:text-base" onclick="handleSciClick('RadDeg', 'action')" id="radDegBtn">Deg</button>
+                            <button class="sci-btn bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-sm md:text-base" onclick="handleSciClick('!', 'op')">x!</button>
+                            <button class="sci-btn bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-sm md:text-base" onclick="handleSciClick('(', 'op')">(</button>
+                            <button class="sci-btn bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-sm md:text-base" onclick="handleSciClick(')', 'op')">)</button>
+                            <button class="sci-btn bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm md:text-base" onclick="handleSciClick('AC', 'action')">AC</button>
+                            
+                            <!-- Row 2 -->
+                            <button class="sci-btn bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-sm md:text-base" onclick="handleSciClick('sin(', 'func')">sin</button>
+                            <button class="sci-btn bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-sm md:text-base" onclick="handleSciClick('cos(', 'func')">cos</button>
+                            <button class="sci-btn bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-sm md:text-base" onclick="handleSciClick('tan(', 'func')">tan</button>
+                            <button class="sci-btn bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-sm md:text-base" onclick="handleSciClick('%', 'op')">%</button>
+                            <button class="sci-btn bg-rose-500/80 hover:bg-rose-400 text-white font-bold text-sm md:text-base" onclick="handleSciClick('DEL', 'action')">DEL</button>
+                            
+                            <!-- Row 3 -->
+                            <button class="sci-btn bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-sm md:text-base" onclick="handleSciClick('ln(', 'func')">ln</button>
+                            <button class="sci-btn bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-sm md:text-base" onclick="handleSciClick('log(', 'func')">log</button>
+                            <button class="sci-btn bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-sm md:text-base" onclick="handleSciClick('√(', 'func')">√</button>
+                            <button class="sci-btn bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-sm md:text-base" onclick="handleSciClick('^', 'op')">x^y</button>
+                            <button class="sci-btn bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xl md:text-2xl shadow-[0_0_10px_rgba(79,70,229,0.3)]" onclick="handleSciClick('÷', 'op')">÷</button>
+                            
+                            <!-- Row 4 -->
+                            <button class="sci-btn bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold font-serif text-lg md:text-xl" onclick="handleSciClick('π', 'const')">π</button>
+                            <button class="sci-btn bg-slate-600 hover:bg-slate-500 text-white font-bold text-xl md:text-2xl" onclick="handleSciClick('7', 'num')">7</button>
+                            <button class="sci-btn bg-slate-600 hover:bg-slate-500 text-white font-bold text-xl md:text-2xl" onclick="handleSciClick('8', 'num')">8</button>
+                            <button class="sci-btn bg-slate-600 hover:bg-slate-500 text-white font-bold text-xl md:text-2xl" onclick="handleSciClick('9', 'num')">9</button>
+                            <button class="sci-btn bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xl md:text-2xl shadow-[0_0_10px_rgba(79,70,229,0.3)]" onclick="handleSciClick('×', 'op')">×</button>
+                            
+                            <!-- Row 5 -->
+                            <button class="sci-btn bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold font-serif text-lg md:text-xl italic" onclick="handleSciClick('e', 'const')">e</button>
+                            <button class="sci-btn bg-slate-600 hover:bg-slate-500 text-white font-bold text-xl md:text-2xl" onclick="handleSciClick('4', 'num')">4</button>
+                            <button class="sci-btn bg-slate-600 hover:bg-slate-500 text-white font-bold text-xl md:text-2xl" onclick="handleSciClick('5', 'num')">5</button>
+                            <button class="sci-btn bg-slate-600 hover:bg-slate-500 text-white font-bold text-xl md:text-2xl" onclick="handleSciClick('6', 'num')">6</button>
+                            <button class="sci-btn bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-2xl md:text-3xl shadow-[0_0_10px_rgba(79,70,229,0.3)]" onclick="handleSciClick('-', 'op')">−</button>
+                            
+                            <!-- Row 6 -->
+                            <button class="sci-btn bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-sm md:text-base" onclick="handleSciClick('^2', 'op')">x²</button>
+                            <button class="sci-btn bg-slate-600 hover:bg-slate-500 text-white font-bold text-xl md:text-2xl" onclick="handleSciClick('1', 'num')">1</button>
+                            <button class="sci-btn bg-slate-600 hover:bg-slate-500 text-white font-bold text-xl md:text-2xl" onclick="handleSciClick('2', 'num')">2</button>
+                            <button class="sci-btn bg-slate-600 hover:bg-slate-500 text-white font-bold text-xl md:text-2xl" onclick="handleSciClick('3', 'num')">3</button>
+                            <button class="sci-btn bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-2xl md:text-3xl shadow-[0_0_10px_rgba(79,70,229,0.3)]" onclick="handleSciClick('+', 'op')">+</button>
+                            
+                            <!-- Row 7 -->
+                            <button class="sci-btn bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-sm md:text-base" onclick="handleSciClick('1/', 'op')">1/x</button>
+                            <button class="sci-btn bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-sm md:text-base" onclick="handleSciClick('E', 'op')">EXP</button>
+                            <button class="sci-btn bg-slate-600 hover:bg-slate-500 text-white font-bold text-xl md:text-2xl" onclick="handleSciClick('0', 'num')">0</button>
+                            <button class="sci-btn bg-slate-600 hover:bg-slate-500 text-white font-bold text-2xl md:text-3xl pb-3" onclick="handleSciClick('.', 'num')">.</button>
+                            <button class="sci-btn bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-2xl md:text-3xl shadow-[0_0_20px_rgba(16,185,129,0.6)]" onclick="handleSciClick('=', 'action')">=</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // PDF Export Configuration Generator
+        const getPdfOptions = (filename) => {
+            return {
+                margin: 0.3,
+                filename: filename,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { 
+                    scale: 2, 
+                    useCORS: true,
+                    backgroundColor: document.documentElement.classList.contains('dark') ? '#0f172a' : '#f8fafc' 
+                },
+                jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
+            };
+        };
+
+        const exportTrackerPDF = () => {
+            const element = document.getElementById('tracker-dashboard-export');
+            html2pdf().set(getPdfOptions('FinCalc_Expense_Tracker_Report.pdf')).from(element).save();
+        };
+
+        const exportAmortPDF = () => {
+            let rowsHtml = '';
+            const sourceRows = document.getElementById('amortTableBody').querySelectorAll('tr');
+            
+            sourceRows.forEach(row => {
+                const tds = row.querySelectorAll('td');
+                if(tds.length === 4) {
+                    rowsHtml += `
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 12px 16px; font-size: 14px; font-weight: 600; color: #1e293b;">${tds[0].innerText}</td>
+                            <td style="padding: 12px 16px; font-size: 14px; color: #475569;">${tds[1].innerText}</td>
+                            <td style="padding: 12px 16px; font-size: 14px; color: #e11d48;">${tds[2].innerText}</td>
+                            <td style="padding: 12px 16px; font-size: 14px; font-weight: 700; color: #0f172a; text-align: right;">${tds[3].innerText}</td>
+                        </tr>
+                    `;
+                }
+            });
+
+            const printHtml = `
+                <div style="font-family: 'Inter', sans-serif; color: #0f172a; padding: 20px; background: white; width: 100%;">
+                    <div style="border-bottom: 2px solid #e2e8f0; padding-bottom: 20px; margin-bottom: 20px;">
+                        <h2 style="font-size: 24px; font-weight: 800; margin: 0; color: #1e293b;">Loan Amortization Schedule</h2>
+                        <p style="margin: 4px 0 0 0; color: #64748b;">FinCalc Pro Report</p>
+                    </div>
+                    
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 30px; background: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0;">
+                        <div>
+                            <p style="font-size: 12px; color: #64748b; margin: 0 0 4px 0; text-transform: uppercase; font-weight: bold;">Loan Amount</p>
+                            <p style="font-size: 18px; font-weight: 700; margin: 0;">${formatCurrency(getVal('amortAmount'))}</p>
+                        </div>
+                        <div>
+                            <p style="font-size: 12px; color: #64748b; margin: 0 0 4px 0; text-transform: uppercase; font-weight: bold;">Interest Rate</p>
+                            <p style="font-size: 18px; font-weight: 700; margin: 0;">${getVal('amortRate')}% p.a</p>
+                        </div>
+                        <div>
+                            <p style="font-size: 12px; color: #64748b; margin: 0 0 4px 0; text-transform: uppercase; font-weight: bold;">Tenure</p>
+                            <p style="font-size: 18px; font-weight: 700; margin: 0;">${getVal('amortTime')} Years</p>
+                        </div>
+                        <div>
+                            <p style="font-size: 12px; color: #64748b; margin: 0 0 4px 0; text-transform: uppercase; font-weight: bold;">Monthly EMI</p>
+                            <p style="font-size: 18px; font-weight: 800; color: #4f46e5; margin: 0;">${document.getElementById('amortEmiText').textContent}</p>
+                        </div>
+                    </div>
+
+                    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                        <thead>
+                            <tr style="background-color: #f1f5f9; border-bottom: 2px solid #cbd5e1;">
+                                <th style="padding: 12px 16px; font-size: 14px; color: #334155;">Year</th>
+                                <th style="padding: 12px 16px; font-size: 14px; color: #334155;">Principal Paid</th>
+                                <th style="padding: 12px 16px; font-size: 14px; color: #334155;">Interest Paid</th>
+                                <th style="padding: 12px 16px; font-size: 14px; color: #334155; text-align: right;">Remaining Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHtml}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = printHtml;
+
+            const opts = {
+                margin: 0.5,
+                filename: 'FinCalc_Loan_Amortization_Schedule.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opts).from(tempDiv).save();
+        };
+
+        // Date Initializations
+        const formatDateTimeLocal = (date) => {
+            const pad = (n) => n.toString().padStart(2, '0');
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        };
+
+        const today = new Date().toISOString().split('T')[0];
+        document.querySelectorAll('input[type="date"]').forEach(el => el.value = today);
+        document.getElementById('ageDob').value = '1995-01-01'; 
+        
+        const now = new Date();
+        const tomorrow = new Date(now);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        document.getElementById('timeStart').value = formatDateTimeLocal(now);
+        document.getElementById('timeEnd').value = formatDateTimeLocal(tomorrow);
+
+        // Utility Math Functions
+        const formatCurrency = (amount) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount);
+        const getVal = (id) => parseFloat(document.getElementById(id).value) || 0;
+        const setTxt = (id, val) => document.getElementById(id).textContent = val;
+
+        const syncInputs = (numId, rangeId, calcFn) => {
+            const numEl = document.getElementById(numId);
+            const rangeEl = document.getElementById(rangeId);
+            if(!numEl || !rangeEl) return;
+            
+            numEl.addEventListener('input', (e) => { rangeEl.value = e.target.value; calcFn(); });
+            rangeEl.addEventListener('input', (e) => { numEl.value = e.target.value; calcFn(); });
+        };
+
+        const calculateMaturityDate = (dateId, yearsId) => {
+            const dateStr = document.getElementById(dateId).value;
+            const years = parseFloat(document.getElementById(yearsId).value) || 0;
+            if(!dateStr || isNaN(years)) return '';
+            
+            const date = new Date(dateStr);
+            date.setFullYear(date.getFullYear() + Math.floor(years));
+            date.setMonth(date.getMonth() + Math.round((years % 1) * 12));
+            return date.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+        };
+
+        // Smart Typewriter Effect Engine (with Debounce)
+        let typewriterTimers = {};
+        const runTypewriter = (elementId, htmlString) => {
+            const el = document.getElementById(elementId);
+            if(!el) return;
+            
+            clearTimeout(typewriterTimers[elementId + '_debounce']);
+            el.innerHTML = '<span class="text-slate-600 animate-pulse">Awaiting input...</span>';
+            
+            typewriterTimers[elementId + '_debounce'] = setTimeout(() => {
+                clearInterval(typewriterTimers[elementId + '_interval']);
+                el.innerHTML = '';
+                
+                let i = 0;
+                let isTag = false;
+                let currentText = '';
+                
+                typewriterTimers[elementId + '_interval'] = setInterval(() => {
+                    if(i >= htmlString.length) {
+                        clearInterval(typewriterTimers[elementId + '_interval']);
+                        el.innerHTML = currentText; // Remove cursor when done
+                        return;
+                    }
+                    
+                    let char = htmlString.charAt(i);
+                    if (char === '<') isTag = true;
+                    
+                    currentText += char;
+                    
+                    if (char === '>') isTag = false;
+                    
+                    if (!isTag) {
+                        // Append cursor only on visible text changes
+                        el.innerHTML = currentText + '<span class="terminal-cursor"></span>';
+                        // Auto scroll to bottom
+                        el.scrollTop = el.scrollHeight;
+                    }
+                    i++;
+                }, 10); // Very fast typing speed
+            }, 400); // Wait 400ms after user stops interacting to start typing
+        };
+
+        // Charts Engine
+        let currentChart = null;
+        const getChartBgColor = () => document.documentElement.classList.contains('dark') ? '#1e293b' : '#334155';
+
+        const drawPieChart = (canvasId, data, labels, colors) => {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            if (currentChart) currentChart.destroy();
+
+            currentChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: { labels: labels, datasets: [{ data: data, backgroundColor: colors, borderWidth: 0, hoverOffset: 6 }] },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { position: 'right', labels: { usePointStyle: true, boxWidth: 10, color: '#e2e8f0', font: { family: 'Inter', size: 13 } } },
+                        tooltip: { backgroundColor: 'rgba(15, 23, 42, 0.9)', titleFont: { family: 'Inter', size: 13 }, bodyFont: { family: 'Inter', size: 14, weight: 'bold' }, padding: 12, cornerRadius: 8, callbacks: { label: function(context) { return ' ' + formatCurrency(context.raw); } } }
+                    },
+                    cutout: '75%'
+                }
+            });
+        };
+
+        // 1. SIP Calculator Logic
+        const calcSIP = () => {
+            const P = getVal('sipAmount');
+            const R = getVal('sipRate');
+            const T = getVal('sipTime');
+            if(P<=0 || R<=0 || T<=0) return;
+
+            const i = R / 12 / 100;
+            const n = T * 12;
+            const invested = P * n;
+            const fv = P * ((Math.pow(1 + i, n) - 1) / i) * (1 + i);
+            const returns = fv - invested;
+
+            setTxt('sipInvestedText', formatCurrency(invested));
+            setTxt('sipReturnsText', formatCurrency(returns));
+            setTxt('sipTotalText', formatCurrency(fv));
+            setTxt('sipMaturityLabel', 'By ' + calculateMaturityDate('sipDate', 'sipTime'));
+
+            drawPieChart('sipChart', [invested, returns], ['Invested Amount', 'Est. Returns'], [getChartBgColor(), '#10b981']);
+
+            const traceStr = `> INITIATING SIP PROTOCOL...<br>> Principal (P): ₹${P}/mo<br>> Annual Rate (R): ${R}%<br>> Tenure (T): ${T} Years<br><br>> CALC MONTHLY CONSTANTS:<br>> Periods (n) = ${T} * 12 = ${n}<br>> Monthly Rate (i) = ${R}/12/100 = ${i.toFixed(6)}<br><br>> EVALUATING FORMULA:<br>> FV = P * [((1+i)^n - 1) / i] * (1+i)<br>> FV = ${P} * [((1+${i.toFixed(4)})^${n} - 1) / ${i.toFixed(4)}] * (1+${i.toFixed(4)})<br><br>> RESULTS:<br>> Total Invested = ₹${invested}<br>> Final Value = <span class="text-white bg-indigo-600 px-1 py-0.5 rounded">₹${fv.toFixed(2)}</span>`;
+            runTypewriter('sipSteps', traceStr);
+        };
+
+        // 2. Compound Interest Logic
+        const calcCI = () => {
+            const P = getVal('ciPrincipal');
+            const R = getVal('ciRate');
+            const T = getVal('ciTime');
+            const freq = parseFloat(document.getElementById('ciFreq').value);
+            if(P<=0 || R<=0 || T<=0) return;
+
+            const A = P * Math.pow(1 + (R / 100 / freq), freq * T);
+            const I = A - P;
+
+            setTxt('ciPrincipalText', formatCurrency(P));
+            setTxt('ciInterestText', formatCurrency(I));
+            setTxt('ciTotalText', formatCurrency(A));
+            setTxt('ciMaturityLabel', 'By ' + calculateMaturityDate('ciDate', 'ciTime'));
+
+            drawPieChart('ciChart', [P, I], ['Principal', 'Interest'], [getChartBgColor(), '#818cf8']);
+
+            const freqText = freq === 1 ? 'Annual' : freq === 2 ? 'Semi-Annual' : freq === 4 ? 'Quarterly' : 'Monthly';
+            const traceStr = `> INITIATING CI PROTOCOL...<br>> Principal (P): ₹${P}<br>> Rate (r): ${R}%<br>> Compounding: ${freqText} (n=${freq})<br>> Time (t): ${T} Years<br><br>> EVALUATING FORMULA:<br>> A = P * (1 + r/n)^(n*t)<br>> A = ${P} * (1 + ${(R/100).toFixed(4)}/${freq})^(${freq}*${T})<br>> A = ${P} * (${(1 + R/100/freq).toFixed(6)})^${freq*T}<br><br>> RESULTS:<br>> Accrued Interest = ₹${I.toFixed(2)}<br>> Total Amount = <span class="text-white bg-indigo-600 px-1 py-0.5 rounded">₹${A.toFixed(2)}</span>`;
+            runTypewriter('ciSteps', traceStr);
+        };
+
+        // 3. Simple Interest Logic
+        const calcSI = () => {
+            const P = getVal('siPrincipal');
+            const R = getVal('siRate');
+            const T = getVal('siTime');
+            if(P<=0 || R<=0 || T<=0) return;
+
+            const I = (P * R * T) / 100;
+            const A = P + I;
+
+            setTxt('siPrincipalText', formatCurrency(P));
+            setTxt('siInterestText', formatCurrency(I));
+            setTxt('siTotalText', formatCurrency(A));
+            setTxt('siMaturityLabel', 'By ' + calculateMaturityDate('siDate', 'siTime'));
+
+            drawPieChart('siChart', [P, I], ['Principal', 'Interest'], [getChartBgColor(), '#fbbf24']);
+
+            const traceStr = `> INITIATING SI PROTOCOL...<br>> Principal (P): ₹${P}<br>> Rate (R): ${R}%<br>> Time (T): ${T} Years<br><br>> EVALUATING FORMULA:<br>> Interest = (P * R * T) / 100<br>> Interest = (${P} * ${R} * ${T}) / 100<br>> Interest = ${(P*R*T)} / 100<br><br>> RESULTS:<br>> Earned Interest = ₹${I.toFixed(2)}<br>> Total Amount = <span class="text-white bg-indigo-600 px-1 py-0.5 rounded">₹${A.toFixed(2)}</span>`;
+            runTypewriter('siSteps', traceStr);
+        };
+
+        // 4. Loan / EMI Logic
+        const calcLoan = () => {
+            const P = getVal('loanAmount');
+            const R = getVal('loanRate');
+            const T = getVal('loanTime');
+            if(P<=0 || R<=0 || T<=0) return;
+
+            const r = R / 12 / 100;
+            const n = T * 12;
+            const emi = (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+            const totalPayment = emi * n;
+            const totalInterest = totalPayment - P;
+
+            setTxt('loanEmiText', formatCurrency(emi));
+            setTxt('loanPrincipalText', formatCurrency(P));
+            setTxt('loanInterestText', formatCurrency(totalInterest));
+            setTxt('loanTotalText', formatCurrency(totalPayment));
+            setTxt('loanMaturityLabel', 'Payoff by ' + calculateMaturityDate('loanDate', 'loanTime'));
+
+            drawPieChart('loanChart', [P, totalInterest], ['Principal', 'Total Interest'], [getChartBgColor(), '#f87171']);
+
+            const traceStr = `> INITIATING EMI PROTOCOL...<br>> Loan (P): ₹${P}<br>> Annual Rate: ${R}%<br>> Tenure (T): ${T} Years<br><br>> CALC CONSTANTS:<br>> Monthly Rate (r) = ${(R/12/100).toFixed(6)}<br>> Total Months (n) = ${n}<br><br>> EVALUATING FORMULA:<br>> EMI = [P * r * (1+r)^n] / [(1+r)^n - 1]<br>> EMI = [${P} * ${(R/12/100).toFixed(4)} * (1+${(R/12/100).toFixed(4)})^${n}] / [(1+${(R/12/100).toFixed(4)})^${n} - 1]<br><br>> RESULTS:<br>> Monthly EMI = <span class="text-white bg-rose-600 px-1 py-0.5 rounded">₹${emi.toFixed(2)}</span><br>> Total Repayment = ₹${totalPayment.toFixed(2)}`;
+            runTypewriter('loanSteps', traceStr);
+        };
+
+        // 4b. Amortization Logic
+        const calcAmort = () => {
+            const P = getVal('amortAmount');
+            const R = getVal('amortRate');
+            const T = getVal('amortTime');
+            if(P <= 0 || R <= 0 || T <= 0) return;
+
+            const r = R / 12 / 100;
+            const n = T * 12;
+            const emi = (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+            
+            let startYear = new Date(document.getElementById('amortDate').value).getFullYear();
+            if(isNaN(startYear)) startYear = new Date().getFullYear();
+
+            let balance = P;
+            let html = '';
+            let totalInterest = 0;
+            let firstYearPrincipal = 0, firstYearInterest = 0;
+
+            for (let year = 1; year <= T; year++) {
+                let yearlyPrincipal = 0;
+                let yearlyInterest = 0;
+                
+                for(let month = 1; month <= 12; month++) {
+                    let interest = balance * r;
+                    let principal = emi - interest;
+                    balance -= principal;
+                    if(balance < 0 || (year === T && month === 12)) balance = 0; 
+                    yearlyInterest += interest;
+                    yearlyPrincipal += principal;
+                    totalInterest += interest;
+                }
+
+                if(year === 1) {
+                    firstYearPrincipal = yearlyPrincipal;
+                    firstYearInterest = yearlyInterest;
+                }
+                
+                html += `
+                    <tr class="hover:bg-indigo-50/50 dark:hover:bg-slate-700/50 transition-colors">
+                        <td class="py-4 px-6 text-slate-800 dark:text-slate-200 font-bold">${startYear + year - 1}</td>
+                        <td class="py-4 px-6 text-slate-700 dark:text-slate-300 font-medium">${formatCurrency(yearlyPrincipal)}</td>
+                        <td class="py-4 px-6 text-rose-500 dark:text-rose-400 font-medium">${formatCurrency(yearlyInterest)}</td>
+                        <td class="py-4 px-6 text-slate-900 dark:text-white font-extrabold text-right">${formatCurrency(balance)}</td>
+                    </tr>
+                `;
+            }
+
+            setTxt('amortEmiText', formatCurrency(emi));
+            setTxt('amortInterestText', formatCurrency(totalInterest));
+            setTxt('amortPayoffBadge', 'Ends ' + (startYear + T - 1));
+            document.getElementById('amortTableBody').innerHTML = html;
+
+            const traceStr = `> GENERATING AMORTIZATION SCHEDULE...<br>> Loan Amount: ₹${P}<br>> Fixed Monthly EMI: ₹${emi.toFixed(2)}<br><br>> YEAR 1 BREAKDOWN:<br>> Total EMI Paid: ₹${(emi*12).toFixed(2)}<br>> To Interest: ₹${firstYearInterest.toFixed(2)}<br>> To Principal: ₹${firstYearPrincipal.toFixed(2)}<br><br>> TERMINAL STATE:<br>> Year ${T} Final Balance = <span class="text-white bg-indigo-600 px-1 py-0.5 rounded">₹0.00</span><br>> Schedule generated successfully.`;
+            runTypewriter('amortSteps', traceStr);
+        };
+
+        // 5. Dividend Logic
+        const calcDiv = () => {
+            const shares = getVal('divShares');
+            const price = getVal('divPrice');
+            const yieldPerc = getVal('divYield');
+            if(shares<=0 || price<=0 || yieldPerc<=0) return;
+
+            const invested = shares * price;
+            const dps = price * (yieldPerc / 100);
+            const annual = shares * dps;
+            const monthly = annual / 12;
+
+            setTxt('divInvestedText', formatCurrency(invested));
+            setTxt('divPerShareText', formatCurrency(dps));
+            setTxt('divAnnualText', formatCurrency(annual));
+            setTxt('divMonthlyText', formatCurrency(monthly));
+
+            const traceStr = `> INITIATING DIVIDEND PROTOCOL...<br>> Shares Owned: ${shares}<br>> Avg Price: ₹${price}<br>> Dividend Yield: ${yieldPerc}%<br><br>> EVALUATING YIELD:<br>> Div per Share = ₹${price} * (${yieldPerc}/100) = ₹${dps.toFixed(2)}<br>> Total Investment = ₹${invested}<br><br>> RESULTS:<br>> Annual Passive Income = <span class="text-white bg-emerald-600 px-1 py-0.5 rounded">₹${annual.toFixed(2)}</span><br>> Avg Monthly Return = ₹${monthly.toFixed(2)}`;
+            runTypewriter('divSteps', traceStr);
+        };
+
+        // 6. Bond Logic
+        const calcBond = () => {
+            const face = getVal('bondFace');
+            const price = getVal('bondPrice');
+            const coupon = getVal('bondCoupon');
+            const years = getVal('bondYears');
+            if(face<=0 || price<=0 || years<=0) return;
+
+            const annualCoupon = face * (coupon / 100);
+            const cy = (annualCoupon / price) * 100;
+            
+            let low = -0.99; 
+            let high = 10.0; 
+            let ytmExact = 0;
+            let iterations = 0;
+            while ((high - low) > 0.00001 && iterations < 100) {
+                ytmExact = (low + high) / 2;
+                let npv = 0;
+                for (let i = 1; i <= years; i++) npv += annualCoupon / Math.pow(1 + ytmExact, i);
+                npv += face / Math.pow(1 + ytmExact, years);
+                if (npv > price) low = ytmExact;
+                else high = ytmExact;
+                iterations++;
+            }
+            
+            const gainLoss = face - price;
+
+            setTxt('bondCYText', cy.toFixed(2) + '%');
+            setTxt('bondYTMText', (ytmExact * 100).toFixed(2) + '%');
+            setTxt('bondPaymentText', formatCurrency(annualCoupon));
+            
+            const gainEl = document.getElementById('bondGainText');
+            if (gainLoss > 0) {
+                gainEl.textContent = '+' + formatCurrency(gainLoss);
+                gainEl.className = 'font-bold text-lg text-emerald-400';
+            } else if (gainLoss < 0) {
+                gainEl.textContent = formatCurrency(gainLoss);
+                gainEl.className = 'font-bold text-lg text-rose-400';
+            } else {
+                gainEl.textContent = '₹0';
+                gainEl.className = 'font-bold text-lg text-slate-400';
+            }
+
+            const traceStr = `> INITIATING BOND YTM PROTOCOL...<br>> Current Price: ₹${price}<br>> Face Value: ₹${face}<br>> Coupon Rate: ${coupon}%<br><br>> CALC CONSTANTS:<br>> Annual Coupon = ₹${annualCoupon.toFixed(2)}<br>> Market Delta = ₹${gainLoss.toFixed(2)}<br><br>> EXECUTING BISECTION ALGORITHM...<br>> Solving: Price = Σ [C/(1+r)^t] + F/(1+r)^n<br>> Iterations required: ${iterations}<br><br>> RESULTS:<br>> Exact YTM = <span class="text-white bg-indigo-600 px-1 py-0.5 rounded">${(ytmExact*100).toFixed(4)}%</span>`;
+            runTypewriter('bondSteps', traceStr);
+        };
+
+        // 6a. FD Logic
+        const calcFD = () => {
+            const P = getVal('fdAmount');
+            const R = getVal('fdRate');
+            const T = getVal('fdTime'); // Years
+            const n = parseFloat(document.getElementById('fdFreq').value);
+            if(P<=0 || R<=0 || T<=0) return;
+
+            const A = P * Math.pow(1 + (R / 100 / n), n * T);
+            const I = A - P;
+
+            setTxt('fdPrincipalText', formatCurrency(P));
+            setTxt('fdInterestText', formatCurrency(I));
+            setTxt('fdTotalText', formatCurrency(A));
+            setTxt('fdMaturityLabel', 'By ' + calculateMaturityDate('fdDate', 'fdTime'));
+
+            drawPieChart('fdChart', [P, I], ['Invested Amount', 'Total Interest'], [getChartBgColor(), '#3b82f6']);
+
+            const freqText = n === 1 ? 'Annually' : n === 2 ? 'Semi-Annually' : n === 4 ? 'Quarterly' : 'Monthly';
+            const traceStr = `> INITIATING FIXED DEPOSIT PROTOCOL...<br>> Deposit (P): ₹${P}<br>> Rate (r): ${R}% p.a<br>> Compounded: ${freqText} (n=${n})<br>> Tenure: ${T} Years<br><br>> EVALUATING FORMULA:<br>> A = P * (1 + r/n)^(n*t)<br>> A = ${P} * (1 + ${(R/100).toFixed(4)}/${n})^(${n}*${T})<br><br>> RESULTS:<br>> Interest Earned = ₹${I.toFixed(2)}<br>> Maturity Value = <span class="text-white bg-blue-600 px-1 py-0.5 rounded">₹${A.toFixed(2)}</span>`;
+            runTypewriter('fdSteps', traceStr);
+        };
+
+        // 6b. Savings Logic
+        const calcSavings = () => {
+            const P = getVal('savingsBalance');
+            const R = getVal('savingsRate');
+            const M = getVal('savingsTime'); // Months
+            if(P<=0 || R<=0 || M<=0) return;
+
+            const I = (P * R * M) / 1200;
+            const A = P + I;
+
+            setTxt('savingsPrincipalText', formatCurrency(P));
+            setTxt('savingsInterestText', formatCurrency(I));
+            setTxt('savingsTotalText', formatCurrency(A));
+
+            const dateStr = document.getElementById('savingsDate').value;
+            if(dateStr) {
+                const date = new Date(dateStr);
+                date.setMonth(date.getMonth() + M);
+                setTxt('savingsMaturityLabel', 'By ' + date.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }));
+            }
+
+            drawPieChart('savingsChart', [P, I], ['Average Balance', 'Interest Accrued'], [getChartBgColor(), '#14b8a6']);
+
+            const traceStr = `> INITIATING SAVINGS ACCOUNT PROTOCOL...<br>> Avg Daily Balance (P): ₹${P}<br>> Interest Rate (R): ${R}%<br>> Duration: ${M} Months<br><br>> EVALUATING FORMULA:<br>> Simple Interest accrued globally.<br>> Interest = (P * R * Months) / 1200<br>> Interest = (${P} * ${R} * ${M}) / 1200<br><br>> RESULTS:<br>> Total Interest = <span class="text-white bg-teal-600 px-1 py-0.5 rounded">₹${I.toFixed(2)}</span>`;
+            runTypewriter('savingsSteps', traceStr);
+        };
+
+        // 6c. Gold Loan Logic
+        const calcGold = () => {
+            const weight = getVal('goldWeight');
+            const purity = parseFloat(document.getElementById('goldPurity').value);
+            const price = getVal('goldPrice');
+            const ltv = getVal('goldLTV');
+            const rate = getVal('goldRate');
+            const months = getVal('goldTime');
+            if(weight<=0 || price<=0 || ltv<=0) return;
+
+            const actualValue = weight * price * (purity / 24);
+            const maxLoan = actualValue * (ltv / 100);
+            
+            const interest = (maxLoan * rate * (months / 12)) / 100;
+            const repayment = maxLoan + interest;
+
+            setTxt('goldValueText', formatCurrency(actualValue));
+            setTxt('goldLoanAmountText', formatCurrency(maxLoan));
+            setTxt('goldInterestText', formatCurrency(interest));
+            setTxt('goldTotalText', formatCurrency(repayment));
+
+            const traceStr = `> INITIATING GOLD LOAN PROTOCOL...<br>> Base Weight: ${weight}g<br>> 24K Gram Price: ₹${price}<br>> Purity: ${purity} Karat<br><br>> CALCULATING VALUATION:<br>> Actual Value = Weight * Price * (Karat/24)<br>> Actual Value = ${weight} * ${price} * ${(purity/24).toFixed(3)} = ₹${actualValue.toFixed(2)}<br><br>> APPLYING LTV & INTEREST:<br>> LTV Limit (${ltv}%) = ₹${maxLoan.toFixed(2)}<br>> Interest (${rate}% for ${months}m) = ₹${interest.toFixed(2)}<br><br>> RESULT:<br>> Max Eligible Loan = <span class="text-white bg-amber-600 px-1 py-0.5 rounded">₹${maxLoan.toFixed(2)}</span>`;
+            runTypewriter('goldSteps', traceStr);
+        };
+
+        // 7. Age Logic
+        const calcAge = () => {
+            const dobStr = document.getElementById('ageDob').value;
+            const atDateStr = document.getElementById('ageAtDate').value;
+            
+            if(!dobStr || !atDateStr) return;
+            
+            const dob = new Date(dobStr);
+            const atDate = new Date(atDateStr);
+            
+            if(dob > atDate) {
+                setTxt('ageYears', '0'); setTxt('ageMonths', '0'); setTxt('ageDays', '0');
+                setTxt('ageTotalDays', '0 Days'); setTxt('ageNextBday', '-');
+                return;
+            }
+
+            let years = atDate.getFullYear() - dob.getFullYear();
+            let months = atDate.getMonth() - dob.getMonth();
+            let days = atDate.getDate() - dob.getDate();
+
+            if (days < 0) {
+                months--;
+                const lastMonth = new Date(atDate.getFullYear(), atDate.getMonth(), 0);
+                days += lastMonth.getDate();
+            }
+            if (months < 0) {
+                years--;
+                months += 12;
+            }
+
+            const diffTime = Math.abs(atDate - dob);
+            const totalDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+            let nextBday = new Date(atDate.getFullYear(), dob.getMonth(), dob.getDate());
+            if (nextBday < atDate) {
+                nextBday.setFullYear(nextBday.getFullYear() + 1);
+            }
+            const bdayDiffTime = Math.abs(nextBday - atDate);
+            const bdayDays = Math.ceil(bdayDiffTime / (1000 * 60 * 60 * 24));
+
+            setTxt('ageYears', years);
+            setTxt('ageMonths', months);
+            setTxt('ageDays', days);
+            setTxt('ageTotalDays', new Intl.NumberFormat('en-IN').format(totalDays) + ' Days');
+            
+            if(bdayDays === 0 || bdayDays === 365 || bdayDays === 366) {
+                setTxt('ageNextBday', 'Today! 🎂');
+            } else {
+                let nMonths = Math.floor(bdayDays / 30.436875); 
+                let nDays = Math.floor(bdayDays % 30.436875);
+                setTxt('ageNextBday', `${nMonths}m, ${nDays}d (${bdayDays} days)`);
+            }
+        };
+
+        // 8. Time Difference Logic
+        const calcTimeDiff = () => {
+            const startStr = document.getElementById('timeStart').value;
+            const endStr = document.getElementById('timeEnd').value;
+            
+            if(!startStr || !endStr) return;
+            
+            const start = new Date(startStr).getTime();
+            const end = new Date(endStr).getTime();
+            const diffMs = Math.abs(end - start);
+
+            const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diffMs / (1000 * 60 * 60)) % 24);
+            const mins = Math.floor((diffMs / (1000 * 60)) % 60);
+
+            const totalHours = Math.floor(diffMs / (1000 * 60 * 60));
+            const totalMins = Math.floor(diffMs / (1000 * 60));
+
+            let formattedStr = [];
+            if(days > 0) formattedStr.push(`${days} Days`);
+            if(hours > 0) formattedStr.push(`${hours} Hrs`);
+            if(mins > 0 || formattedStr.length === 0) formattedStr.push(`${mins} Mins`);
+
+            setTxt('timeDiffFormatted', formattedStr.join(', '));
+            setTxt('timeTotalHours', new Intl.NumberFormat('en-IN').format(totalHours));
+            setTxt('timeTotalMins', new Intl.NumberFormat('en-IN').format(totalMins));
+        };
+
+        // 8b. Tracker Logic
+        const trackerCategories = {
+            expense: ['Housing', 'Food & Dining', 'Transportation', 'Utilities', 'Entertainment', 'Shopping', 'Health', 'Other Expense'],
+            income: ['Salary', 'Business', 'Investments', 'Freelance', 'Gifts', 'Other Income']
+        };
+        const trackerColors = ['#f43f5e', '#ec4899', '#d946ef', '#a855f7', '#8b5cf6', '#6366f1', '#3b82f6', '#0ea5e9'];
+
+        let transactions = JSON.parse(localStorage.getItem('fincalc_transactions')) || [];
+        let trackerChartObj = null;
+
+        const updateTrackerCategories = () => {
+            const type = document.querySelector('input[name="trackerType"]:checked').value;
+            const select = document.getElementById('trackerCategory');
+            select.innerHTML = trackerCategories[type].map(c => `<option value="${c}">${c}</option>`).join('');
+        };
+
+        const saveTransactions = () => {
+            localStorage.setItem('fincalc_transactions', JSON.stringify(transactions));
+            renderTrackerUI();
+        };
+
+        const addTransaction = (e) => {
+            e.preventDefault();
+            const type = document.querySelector('input[name="trackerType"]:checked').value;
+            const amount = parseFloat(document.getElementById('trackerAmount').value);
+            const category = document.getElementById('trackerCategory').value;
+            const date = document.getElementById('trackerDate').value;
+            const desc = document.getElementById('trackerDesc').value;
+
+            if(!amount || !date || !desc) return;
+
+            const t = { id: Date.now(), type, amount, category, date, desc };
+            transactions.push(t);
+            saveTransactions();
+            document.getElementById('trackerForm').reset();
+            updateTrackerCategories();
+            document.getElementById('trackerDate').value = new Date().toISOString().split('T')[0];
+        };
+
+        const deleteTransaction = (id) => {
+            transactions = transactions.filter(t => t.id !== id);
+            saveTransactions();
+        };
+
+        const clearAllTransactions = () => {
+            if(confirm('Are you sure you want to delete all transactions?')) {
+                transactions = [];
+                saveTransactions();
+            }
+        };
+
+        const renderTrackerUI = () => {
+            let totalIncome = 0;
+            let totalExpense = 0;
+            let expenseByCategory = {};
+
+            trackerCategories.expense.forEach(c => expenseByCategory[c] = 0);
+
+            transactions.forEach(t => {
+                if (t.type === 'income') {
+                    totalIncome += t.amount;
+                }
+                if (t.type === 'expense') {
+                    totalExpense += t.amount;
+                    if(expenseByCategory[t.category] !== undefined) expenseByCategory[t.category] += t.amount;
+                    else expenseByCategory['Other Expense'] = (expenseByCategory['Other Expense'] || 0) + t.amount;
+                }
+            });
+
+            const balance = totalIncome - totalExpense;
+
+            setTxt('trackerBalance', formatCurrency(balance));
+            setTxt('trackerIncome', formatCurrency(totalIncome));
+            setTxt('trackerExpense', formatCurrency(totalExpense));
+
+            const chartLabels = [];
+            const chartData = [];
+            const chartBgColors = [];
+            let colorIdx = 0;
+
+            const legendEl = document.getElementById('trackerCategoryLegend');
+            legendEl.innerHTML = '';
+
+            for (const [cat, amt] of Object.entries(expenseByCategory)) {
+                if (amt > 0) {
+                    chartLabels.push(cat);
+                    chartData.push(amt);
+                    const color = trackerColors[colorIdx % trackerColors.length];
+                    chartBgColors.push(color);
+                    
+                    legendEl.innerHTML += `
+                        <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-900/50 p-2.5 rounded-lg border border-slate-100 dark:border-slate-700/50">
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full" style="background-color: ${color}"></span>
+                                <span class="text-slate-700 dark:text-slate-300 font-medium text-sm">${cat}</span>
+                            </div>
+                            <span class="font-bold text-slate-900 dark:text-white">${formatCurrency(amt)}</span>
+                        </div>
+                    `;
+                    colorIdx++;
+                }
+            }
+
+            if (chartData.length === 0) {
+                legendEl.innerHTML = '<p class="text-slate-500 dark:text-slate-400 text-sm">No expenses logged yet.</p>';
+                chartLabels.push('No Expenses');
+                chartData.push(1);
+                chartBgColors.push(getChartBgColor());
+            }
+
+            const ctx = document.getElementById('trackerChart').getContext('2d');
+            if (trackerChartObj) trackerChartObj.destroy();
+            trackerChartObj = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: chartLabels,
+                    datasets: [{ data: chartData, backgroundColor: chartBgColors, borderWidth: 0, hoverOffset: 4 }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: { 
+                            callbacks: { 
+                                label: function(c) { return chartData.length === 0 || chartLabels[0] === 'No Expenses' ? ' 0' : ' ' + formatCurrency(c.raw); } 
+                            } 
+                        } 
+                    },
+                    cutout: '70%'
+                }
+            });
+
+            const tbody = document.getElementById('trackerTableBody');
+            tbody.innerHTML = '';
+            
+            const sortedTx = [...transactions].sort((a,b) => new Date(b.date) - new Date(a.date));
+            
+            if (sortedTx.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500">No transactions recorded yet.</td></tr>`;
+            } else {
+                sortedTx.forEach(t => {
+                    const isInc = t.type === 'income';
+                    const amtClass = isInc ? 'text-emerald-500 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400';
+                    const sign = isInc ? '+' : '-';
+                    
+                    const dateObj = new Date(t.date);
+                    const dateFmt = dateObj.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors">
+                            <td class="py-3 px-4 text-slate-700 dark:text-slate-300 font-medium whitespace-nowrap">${dateFmt}</td>
+                            <td class="py-3 px-4 text-slate-800 dark:text-slate-200">${t.desc}</td>
+                            <td class="py-3 px-4 text-slate-500 dark:text-slate-400 text-sm">
+                                <span class="bg-slate-100 dark:bg-slate-700 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-600">${t.category}</span>
+                            </td>
+                            <td class="py-3 px-4 font-bold text-right ${amtClass}">${sign}${formatCurrency(t.amount)}</td>
+                            <td class="py-3 px-4 text-center" data-html2canvas-ignore>
+                                <button onclick="deleteTransaction(${t.id})" class="text-slate-400 hover:text-rose-500 transition-colors" title="Delete">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+        };
+
+        // Initialize Tracker
+        updateTrackerCategories();
+        document.getElementById('trackerForm').addEventListener('submit', addTransaction);
+
+        // 9. Scientific Calculator Logic
+        const sciEnv = {
+            isRad: false,
+            sin: (x) => Math.sin(sciEnv.isRad ? x : x * Math.PI / 180),
+            cos: (x) => Math.cos(sciEnv.isRad ? x : x * Math.PI / 180),
+            tan: (x) => Math.tan(sciEnv.isRad ? x : x * Math.PI / 180),
+            log: Math.log10,
+            ln: Math.log,
+            sqrt: Math.sqrt,
+            fact: (n) => {
+                if (n < 0 || !Number.isInteger(n)) return NaN;
+                let res = 1;
+                for(let i = 2; i <= n; i++) res *= i;
+                return res;
+            }
+        };
+
+        let sciExpr = '';
+        let sciHistory = '';
+        let calcJustEvaluated = false;
+
+        const handleSciClick = (val, type) => {
+            const sciDisplayMain = document.getElementById('sciMainDisplay');
+            const sciDisplayHist = document.getElementById('sciHistDisplay');
+            const radDegBtn = document.getElementById('radDegBtn');
+
+            if (calcJustEvaluated && type !== 'op' && val !== 'RadDeg') {
+                sciExpr = '';
+                calcJustEvaluated = false;
+            }
+            if (type === 'op') calcJustEvaluated = false;
+
+            if (val === 'AC') {
+                sciExpr = '';
+                sciHistory = '';
+            } else if (val === 'DEL') {
+                sciExpr = sciExpr.slice(0, -1);
+            } else if (val === 'RadDeg') {
+                sciEnv.isRad = !sciEnv.isRad;
+                radDegBtn.innerText = sciEnv.isRad ? 'Rad' : 'Deg';
+            } else if (val === '=') {
+                if (!sciExpr) return;
+                try {
+                    let evalStr = sciExpr
+                        .replace(/×/g, '*')
+                        .replace(/÷/g, '/')
+                        .replace(/π/g, 'Math.PI')
+                        .replace(/e/g, 'Math.E')
+                        .replace(/sin\(/g, 'sciEnv.sin(')
+                        .replace(/cos\(/g, 'sciEnv.cos(')
+                        .replace(/tan\(/g, 'sciEnv.tan(')
+                        .replace(/log\(/g, 'sciEnv.log(')
+                        .replace(/ln\(/g, 'sciEnv.ln(')
+                        .replace(/√\(/g, 'sciEnv.sqrt(')
+                        .replace(/\^/g, '**')
+                        .replace(/([0-9]+(?:\.[0-9]+)?)!/g, 'sciEnv.fact($1)')
+                        .replace(/%/g, '/100')
+                        .replace(/E([+-]?\d+)/g, '*(10**$1)');
+                    
+                    let res = new Function('sciEnv', 'return ' + evalStr)(sciEnv);
+                    
+                    if(isNaN(res) || !isFinite(res)) throw new Error('Math Error');
+                    res = Math.round(res * 1e11) / 1e11; 
+                    
+                    sciHistory = sciExpr + ' =';
+                    sciExpr = res.toString();
+                    calcJustEvaluated = true;
+                } catch (e) {
+                    sciHistory = 'Syntax/Math Error';
+                    calcJustEvaluated = true;
+                }
+            } else {
+                sciExpr += val;
+            }
+
+            sciDisplayMain.innerText = sciExpr || '0';
+            sciDisplayHist.innerText = sciHistory;
+            sciDisplayMain.scrollLeft = sciDisplayMain.scrollWidth;
+        };
+
+        // Apply Sync Logic to all form fields
+        syncInputs('sipRate', 'sipRateRange', calcSIP);
+        syncInputs('sipTime', 'sipTimeRange', calcSIP);
+        
+        syncInputs('ciRate', 'ciRateRange', calcCI);
+        syncInputs('ciTime', 'ciTimeRange', calcCI);
+        
+        syncInputs('siRate', 'siRateRange', calcSI);
+        syncInputs('siTime', 'siTimeRange', calcSI);
+        
+        syncInputs('loanRate', 'loanRateRange', calcLoan);
+        syncInputs('loanTime', 'loanTimeRange', calcLoan);
+        
+        syncInputs('amortRate', 'amortRateRange', calcAmort);
+        syncInputs('amortTime', 'amortTimeRange', calcAmort);
+        
+        syncInputs('divYield', 'divYieldRange', calcDiv);
+        
+        syncInputs('bondCoupon', 'bondCouponRange', calcBond);
+        syncInputs('bondYears', 'bondYearsRange', calcBond);
+
+        syncInputs('fdAmount', 'fdAmountRange', calcFD);
+        syncInputs('fdRate', 'fdRateRange', calcFD);
+        syncInputs('fdTime', 'fdTimeRange', calcFD);
+
+        syncInputs('savingsBalance', 'savingsBalanceRange', calcSavings);
+        syncInputs('savingsRate', 'savingsRateRange', calcSavings);
+        syncInputs('savingsTime', 'savingsTimeRange', calcSavings);
+
+        syncInputs('goldWeight', 'goldWeightRange', calcGold);
+        syncInputs('goldPrice', 'goldPriceRange', calcGold);
+        syncInputs('goldLTV', 'goldLTVRange', calcGold);
+        syncInputs('goldRate', 'goldRateRange', calcGold);
+        syncInputs('goldTime', 'goldTimeRange', calcGold);
+
+        // Date Triggers
+        document.getElementById('sipDate').addEventListener('change', calcSIP);
+        document.getElementById('ciDate').addEventListener('change', calcCI);
+        document.getElementById('siDate').addEventListener('change', calcSI);
+        document.getElementById('loanDate').addEventListener('change', calcLoan);
+        document.getElementById('amortDate').addEventListener('change', calcAmort);
+        document.getElementById('ciFreq').addEventListener('change', calcCI);
+        document.getElementById('ageDob').addEventListener('change', calcAge);
+        document.getElementById('ageAtDate').addEventListener('change', calcAge);
+        document.getElementById('timeStart').addEventListener('change', calcTimeDiff);
+        document.getElementById('timeEnd').addEventListener('change', calcTimeDiff);
+
+        document.getElementById('fdDate').addEventListener('change', calcFD);
+        document.getElementById('fdFreq').addEventListener('change', calcFD);
+        document.getElementById('savingsDate').addEventListener('change', calcSavings);
+        document.getElementById('goldPurity').addEventListener('change', calcGold);
+
+        // Regular Input Triggers
+        document.getElementById('sipAmount').addEventListener('input', calcSIP);
+        document.getElementById('ciPrincipal').addEventListener('input', calcCI);
+        document.getElementById('siPrincipal').addEventListener('input', calcSI);
+        document.getElementById('loanAmount').addEventListener('input', calcLoan);
+        document.getElementById('amortAmount').addEventListener('input', calcAmort);
+        document.getElementById('divShares').addEventListener('input', calcDiv);
+        document.getElementById('divPrice').addEventListener('input', calcDiv);
+        document.getElementById('bondFace').addEventListener('input', calcBond);
+        document.getElementById('bondPrice').addEventListener('input', calcBond);
+
+        // Loan Preset Buttons Logic
+        document.querySelectorAll('.loan-preset-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.loan-preset-btn').forEach(b => {
+                    b.classList.remove('active', 'bg-primary', 'text-white', 'border-primary', 'shadow-md', 'shadow-primary/20');
+                    b.classList.add('bg-slate-50', 'dark:bg-slate-700', 'text-slate-600', 'dark:text-slate-300', 'border-slate-200', 'dark:border-slate-600');
+                });
+                const target = e.target;
+                target.classList.remove('bg-slate-50', 'dark:bg-slate-700', 'text-slate-600', 'dark:text-slate-300', 'border-slate-200', 'dark:border-slate-600');
+                target.classList.add('active', 'bg-primary', 'text-white', 'border-primary', 'shadow-md', 'shadow-primary/20');
+
+                document.getElementById('loanRate').value = target.getAttribute('data-rate');
+                document.getElementById('loanRateRange').value = target.getAttribute('data-rate');
+                document.getElementById('loanTime').value = target.getAttribute('data-time');
+                document.getElementById('loanTimeRange').value = target.getAttribute('data-time');
+                calcLoan();
+            });
+        });
+
+        // Navigation Logic
+        const navBtns = document.querySelectorAll('.nav-btn');
+        const sections = document.querySelectorAll('.calc-section');
+        const sidebar = document.getElementById('sidebar');
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+
+        const recomputeActive = (targetId) => {
+            if(targetId === 'sip-calc') calcSIP();
+            if(targetId === 'ci-calc') calcCI();
+            if(targetId === 'si-calc') calcSI();
+            if(targetId === 'loan-calc') calcLoan();
+            if(targetId === 'amort-calc') calcAmort();
+            if(targetId === 'div-calc') calcDiv();
+            if(targetId === 'bond-calc') calcBond();
+            if(targetId === 'fd-calc') calcFD();
+            if(targetId === 'savings-calc') calcSavings();
+            if(targetId === 'gold-calc') calcGold();
+            if(targetId === 'age-calc') calcAge();
+            if(targetId === 'time-calc') calcTimeDiff();
+            if(targetId === 'tracker-calc') renderTrackerUI();
+        };
+
+        navBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                navBtns.forEach(b => {
+                    b.classList.remove('active', 'bg-primary', 'text-white', 'shadow-md', 'shadow-primary/20');
+                    b.classList.add('hover:bg-slate-800/80', 'hover:text-white');
+                });
+                btn.classList.add('active', 'bg-primary', 'text-white', 'shadow-md', 'shadow-primary/20');
+                btn.classList.remove('hover:bg-slate-800/80');
+
+                sections.forEach(sec => sec.classList.remove('active'));
+                const targetId = btn.getAttribute('data-target');
+                document.getElementById(targetId).classList.add('active');
+
+                recomputeActive(targetId);
+
+                if (window.innerWidth < 768) {
+                    sidebar.classList.add('-translate-x-full');
+                }
+            });
+        });
+
+        mobileMenuBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('-translate-x-full');
+        });
+
+        // Theme Toggle Refresh
+        document.getElementById('themeToggleBtn').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('color-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+            const activeNav = document.querySelector('.nav-btn.active');
+            if (activeNav) recomputeActive(activeNav.getAttribute('data-target'));
+        });
+
+        // Initial Calc
+        window.onload = () => {
+            calcSIP();
+            calcAge();
+            calcTimeDiff();
+            renderTrackerUI();
+        };
+
+    </script>
+</body>
+</html>
